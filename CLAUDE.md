@@ -43,6 +43,9 @@ GitHub release of each patch repo: the patch jar
     keep `MixinConfigs` and `FMLModType: GAMELIBRARY` in their manifest (metadata, not an entry point).
 
   A patch's `init` runs before its target's classes load, so it must never touch them (they'd miss the mixins).
+  From the mixin config it also runs inside Mixin's lock, while a class is being transformed: `init` must never wait
+  for another thread that loads classes (a parallel stream is enough), or the game hangs. minecraft-lib 1.1.0's
+  log did exactly that on a patch's first line; 1.1.1 asks the class loaders on the calling thread.
 - **The core jar is the only minecraft-lib jar in the game.** It puts its own jar on the class path, so patches compile
   against the lib as `provided`. The core's child-first loader and the game's class path each load their own classes
   from it, so the core and the patches don't share the lib's static state. The core calls `Log.setOwner("loader")`.
