@@ -14,5 +14,13 @@
             "gg.essential.container.loader.stage0.EssentialTransformationService"
         ],
         "repositoryName": "minecraft-essential"
+    },
+    {
+        "name": "Dawn Client",
+        "classPaths": [
+            "net.digitalingot.feather.FeatherMod",
+            "net.digitalingot.loader.Main"
+        ],
+        "repositoryName": "minecraft-dawn"
     }
 ]
