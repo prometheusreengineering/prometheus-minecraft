@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -67,6 +68,16 @@ class Stage0Test {
         assertEquals(core, context.get("coreJar"));
         assertEquals(1, classpath.size());
         assertEquals(2, configs.size());
+        assertFalse(context.containsKey("gameClassLoader"), "only hooks that have one pass it");
+    }
+
+    @Test
+    void passesTheGamesClassLoader() throws IOException {
+        TestSupport.fakeCore(folder);
+        ClassLoader game = getClass().getClassLoader();
+        Stage0.run(Loader.FABRIC, Paths.get("game"), classpath::add, configs::add, () -> game);
+        Map<?, ?> context = (Map<?, ?>) System.getProperties().get("test.bootstrap.context");
+        assertEquals(game, ((java.util.function.Supplier<?>) context.get("gameClassLoader")).get());
     }
 
     @Test

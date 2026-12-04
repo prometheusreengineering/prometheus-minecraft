@@ -48,6 +48,7 @@ class LaunchWrapperHookTest {
         try (LaunchClassLoader loader = new LaunchClassLoader(new URL[0])) {
             hook.injectIntoClassLoader(loader);
             assertTrue(loader.getSources().contains(patch.toUri().toURL()), loader.getSources().toString());
+            assertEquals(loader, ((java.util.function.Supplier<?>) context().get("gameClassLoader")).get());
         }
         assertEquals(folder.toAbsolutePath(), context().get("gameDir"));
         assertNull(hook.getLaunchTarget());

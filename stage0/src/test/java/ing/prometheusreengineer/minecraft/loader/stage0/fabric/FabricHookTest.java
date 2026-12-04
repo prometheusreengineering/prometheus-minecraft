@@ -89,6 +89,8 @@ class FabricHookTest {
         assertEquals(folder, context().get("gameDir"));
         assertEquals(1, added.size());
         assertEquals(patch, added.get(0));
+        // Knot's, through the launcher (null from this fake)
+        assertNull(((java.util.function.Supplier<?>) context().get("gameClassLoader")).get());
     }
 
     @Test
@@ -128,5 +130,47 @@ class FabricHookTest {
     void neverCreatesAnything() {
         // stage 0 is only a language adapter to run early, no mod uses it
         assertThrows(LanguageAdapterException.class, () -> new FabricHook().create(null, "", Object.class));
+    }
+
+    /**
+     * Mixin's MixinEnvironment, its transformer and the transformer's processor, as far as selectNewConfigs uses them.
+     */
+    public static class FakeEnvironment {
+        final FakeTransformer transformer = new FakeTransformer();
+
+        public Object getActiveTransformer() {
+            return transformer;
+        }
+    }
+
+    static class FakeTransformer {
+        @SuppressWarnings("unused") //read by reflection
+        private final FakeProcessor processor = new FakeProcessor();
+    }
+
+    static class FakeProcessor {
+        final List<Object> selected = new ArrayList<>();
+
+        @SuppressWarnings("unused") //called by reflection
+        private void select(FakeEnvironment environment) {
+            selected.add(environment);
+        }
+    }
+
+    @Test
+    void selectsConfigsAddedAfterMixinStarted() {
+        FakeEnvironment environment = new FakeEnvironment();
+        FabricHook.selectNewConfigs(() -> 0, () -> environment);
+        assertTrue(environment.transformer.processor.selected.isEmpty(), "nothing new, nothing to select");
+
+        FabricHook.selectNewConfigs(() -> 2, () -> environment);
+        assertEquals(1, environment.transformer.processor.selected.size());
+        assertEquals(environment, environment.transformer.processor.selected.get(0));
+    }
+
+    @Test
+    void aMixinWithoutThoseInternalsIsOnlyLogged() {
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, Object::new));
+        assertTrue(log.contains("could not select the patches' mixin configs"), log);
     }
 }

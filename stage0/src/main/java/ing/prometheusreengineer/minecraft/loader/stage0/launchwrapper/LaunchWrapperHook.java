@@ -32,7 +32,8 @@ public class LaunchWrapperHook implements ITweaker {
         Stage0.run(Loader.LAUNCHWRAPPER, dir,
                 jar -> launchClassLoader.addURL(url(jar.toUri())),
                 // a lambda, not Mixins::addConfiguration: Forge 1.8.9 has no Mixin unless a mod brings it
-                config -> Mixins.addConfiguration(config));
+                config -> Mixins.addConfiguration(config),
+                () -> launchClassLoader);
     }
 
     static URL url(URI uri) {
