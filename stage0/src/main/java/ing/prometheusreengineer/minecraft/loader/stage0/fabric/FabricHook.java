@@ -13,8 +13,10 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -68,6 +70,10 @@ public class FabricHook implements LanguageAdapter, PreLaunchEntrypoint {
 
     /**
      * With Mixin's own calls as parameters, so tests can stand in for a running Mixin.
+     * <br>
+     * Selecting runs every new config's plugin, and another mod's plugin may register more configs right then (seen
+     * with Essential on Fabric 1.20.1), which ends Mixin's pass with a ConcurrentModificationException. The configs it
+     * already took are only prepared by a later pass, so it runs again.
      */
     static void selectNewConfigs(IntSupplier unvisited, Supplier<Object> defaultEnvironment) {
         try {
@@ -79,11 +85,20 @@ public class FabricHook implements LanguageAdapter, PreLaunchEntrypoint {
             Object processor = processorField.get(transformer);
             Method select = processor.getClass().getDeclaredMethod("select", environment.getClass());
             select.setAccessible(true);
-            select.invoke(processor, environment);
+            for (int pass = 1; ; pass++) {
+                try {
+                    select.invoke(processor, environment);
+                    return;
+                } catch (InvocationTargetException e) {
+                    if (!(e.getCause() instanceof ConcurrentModificationException) || pass == SELECT_PASSES) throw e;
+                }
+            }
         } catch (Throwable t) {
             Stage0Log.error("could not select the patches' mixin configs", t);
         }
     }
+
+    private static final int SELECT_PASSES = 5;
 
     @Override
     public <T> T create(ModContainer mod, String value, Class<T> type) throws LanguageAdapterException {

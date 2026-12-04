@@ -150,10 +150,15 @@ class FabricHookTest {
 
     static class FakeProcessor {
         final List<Object> selected = new ArrayList<>();
+        int interrupted;
+        RuntimeException failure;
 
         @SuppressWarnings("unused") //called by reflection
         private void select(FakeEnvironment environment) {
             selected.add(environment);
+            if (failure != null) throw failure;
+            // what another mod's config plugin adding configs mid-pass does to Mixin's loop
+            if (interrupted-- > 0) throw new java.util.ConcurrentModificationException();
         }
     }
 
@@ -166,6 +171,33 @@ class FabricHookTest {
         FabricHook.selectNewConfigs(() -> 2, () -> environment);
         assertEquals(1, environment.transformer.processor.selected.size());
         assertEquals(environment, environment.transformer.processor.selected.get(0));
+    }
+
+    @Test
+    void anInterruptedPassRunsAgain() {
+        FakeEnvironment environment = new FakeEnvironment();
+        environment.transformer.processor.interrupted = 2;
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
+        assertEquals(3, environment.transformer.processor.selected.size(), "two interrupted passes, then a full one");
+        assertTrue(log.isEmpty(), log);
+    }
+
+    @Test
+    void passesStopAfterAFewTries() {
+        FakeEnvironment environment = new FakeEnvironment();
+        environment.transformer.processor.interrupted = 100;
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
+        assertEquals(5, environment.transformer.processor.selected.size());
+        assertTrue(log.contains("could not select the patches' mixin configs"), log);
+    }
+
+    @Test
+    void otherFailuresArentRetried() {
+        FakeEnvironment environment = new FakeEnvironment();
+        environment.transformer.processor.failure = new IllegalStateException("broken");
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
+        assertEquals(1, environment.transformer.processor.selected.size());
+        assertTrue(log.contains("could not select the patches' mixin configs"), log);
     }
 
     @Test
