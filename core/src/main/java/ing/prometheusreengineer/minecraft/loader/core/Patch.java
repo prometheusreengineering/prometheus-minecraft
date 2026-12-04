@@ -19,10 +19,25 @@ public class Patch {
      * The GitHub repo (under prometheusreengineering) whose latest release has the patch jar.
      */
     public String repositoryName;
+    /**
+     * Optional: the patch's folder, log and settings name ({@code PatchContext.project}). Defaults to
+     * {@link #repositoryName} without its {@code minecraft-} prefix, ex: {@code essential}.
+     */
+    public String project;
+    /**
+     * Optional: the oldest core the patch works with, ex: {@code 2.1.0}, because it uses lib API that older cores
+     * (which carry an older lib) don't have. An older core skips the patch.
+     */
+    public String minCore;
 
     public Patch(String name, List<String> classPaths, String repositoryName) {
         this.name = name;
         this.classPaths = classPaths;
         this.repositoryName = repositoryName;
+    }
+
+    String project() {
+        if (project != null && !project.isEmpty()) return project;
+        return repositoryName.startsWith("minecraft-") ? repositoryName.substring("minecraft-".length()) : repositoryName;
     }
 }

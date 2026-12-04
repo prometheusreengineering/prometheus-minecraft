@@ -7,18 +7,25 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BootstrapTest {
@@ -63,6 +70,23 @@ class BootstrapTest {
     private void release(String repo, String jarName, String... entries) throws IOException {
         Path jar = TestSupport.jar(folder.resolve("releases").resolve(jarName), entries);
         github.release(repo, "v1", jarName, TestSupport.bytes(jar), null);
+    }
+
+    private void release(String repo, String jarName, Map<String, String> entries) throws IOException {
+        Path jar = TestSupport.jar(folder.resolve("releases").resolve(jarName), entries);
+        github.release(repo, "v1", jarName, TestSupport.bytes(jar), null);
+    }
+
+    /**
+     * A patch jar declaring {@link TestPatches.Working}, as the release of minecraft-present.
+     */
+    private void releaseAPatch() throws IOException {
+        github.patchesJson = "[{\"name\":\"Present\",\"classPaths\":[\"java.lang.String\"],\"repositoryName\":\"minecraft-present\"}]";
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("present.mixins.json", "{}");
+        entries.put("META-INF/services/ing.prometheusreengineer.minecraft.patch.PrometheusPatch",
+                "# the entry point\n\n" + TestPatches.Working.class.getName() + " # trailing comment\n");
+        release("minecraft-present", "present-1.jar", entries);
     }
 
     private List<String> loaded() {
@@ -150,6 +174,88 @@ class BootstrapTest {
     }
 
     @Test
+    void initializesPatchesThroughTheGamesClassLoader() throws IOException {
+        TestPatches.calls.clear();
+        releaseAPatch();
+        Map<String, Object> context = context();
+        context.put("contract", 2);
+        context.put("gameClassLoader", (Supplier<ClassLoader>) BootstrapTest.class::getClassLoader);
+
+        Bootstrap.run(context);
+
+        assertEquals(Collections.singletonList("present test 2.0.0"), TestPatches.calls);
+        assertEquals(Arrays.asList("present.mixins.json", Bootstrap.CORE_MIXIN_CONFIG), configs);
+        assertNull(System.getProperty(PatchInit.PENDING));
+    }
+
+    @Test
+    void withoutTheGamesClassLoaderMixinInitializesThem() throws IOException {
+        TestPatches.calls.clear();
+        releaseAPatch();
+        Map<String, Object> context = context(); // contract 1: no gameClassLoader
+        Bootstrap.run(context);
+        assertTrue(TestPatches.calls.isEmpty());
+        assertEquals(Arrays.asList("present.mixins.json", Bootstrap.CORE_MIXIN_CONFIG), configs);
+
+        new PatchInitPlugin().onLoad("");
+        assertEquals(Collections.singletonList("present test 2.0.0"), TestPatches.calls);
+    }
+
+    @Test
+    void aGameClassLoaderThatIsntThereYet() throws IOException {
+        TestPatches.calls.clear();
+        releaseAPatch();
+        Map<String, Object> context = context();
+        context.put("gameClassLoader", (Supplier<ClassLoader>) () -> null);
+        Bootstrap.run(context);
+        assertTrue(TestPatches.calls.isEmpty());
+        assertTrue(System.getProperty(PatchInit.PENDING).endsWith(TestPatches.Working.class.getName()));
+    }
+
+    @Test
+    void aGameClassLoaderWithoutTheCoreLeavesItToMixin() throws IOException {
+        TestPatches.calls.clear();
+        releaseAPatch();
+        Map<String, Object> context = context();
+        context.put("gameClassLoader", (Supplier<ClassLoader>) () -> new URLClassLoader(new URL[0], null));
+        Bootstrap.run(context);
+        assertTrue(TestPatches.calls.isEmpty());
+        assertTrue(System.getProperty(PatchInit.PENDING).endsWith(TestPatches.Working.class.getName()));
+    }
+
+    @Test
+    void skipsPatchesThatNeedANewerCore() throws IOException {
+        github.patchesJson = "["
+                + "{\"name\":\"Too new\",\"classPaths\":[\"java.lang.String\"],\"repositoryName\":\"minecraft-new\",\"minCore\":\"99\"},"
+                + "{\"name\":\"Fine\",\"classPaths\":[\"java.lang.String\"],\"repositoryName\":\"minecraft-fine\",\"minCore\":\"2.0\"}"
+                + "]";
+        release("minecraft-new", "new-1.jar", "new/A.class");
+        release("minecraft-fine", "fine-1.jar", "fine/A.class");
+        Bootstrap.run(context());
+        assertEquals(Arrays.asList("prometheus-core-test.jar", "fine-1.jar"), loaded());
+        assertTrue(configs.isEmpty(), "no entry points, so no core config either");
+    }
+
+    @Test
+    void comparingCoreVersions() {
+        assertTrue(Bootstrap.isCoreRecentEnough("2.0.0", null));
+        assertTrue(Bootstrap.isCoreRecentEnough("2.0.0", "2.0"));
+        assertTrue(Bootstrap.isCoreRecentEnough("2.1", "2.0.5"));
+        assertTrue(Bootstrap.isCoreRecentEnough("2.0.0-SNAPSHOT", "2.0.0"));
+        assertFalse(Bootstrap.isCoreRecentEnough("2.0.0", "2.0.1"));
+        assertFalse(Bootstrap.isCoreRecentEnough("1.9", "2"));
+        assertFalse(Bootstrap.isCoreRecentEnough("2", "2.0.1"));
+        assertTrue(Bootstrap.isCoreRecentEnough("2", "2.0"));
+        assertTrue(Bootstrap.isCoreRecentEnough("unknown", "2.0"), "a development core skips nothing");
+        assertTrue(Bootstrap.isCoreRecentEnough("2.0.0", "two"));
+    }
+
+    @Test
+    void servicesOfAJarWithout() throws IOException {
+        assertTrue(Bootstrap.services(TestSupport.jar(folder.resolve("plain.jar"), "a/B.class")).isEmpty());
+    }
+
+    @Test
     void version() throws IOException {
         assertEquals("2.0.0", Bootstrap.version(Bootstrap.class.getResourceAsStream("core.properties")));
         assertEquals("unknown", Bootstrap.version(null));
@@ -169,5 +275,11 @@ class BootstrapTest {
         assertEquals("minecraft-essential", patch.repositoryName);
         assertEquals(1, patch.classPaths.size());
         assertTrue(Files.exists(coreJar));
+        assertEquals("essential", patch.project());
+        patch.project = "";
+        assertEquals("essential", patch.project());
+        patch.project = "custom";
+        assertEquals("custom", patch.project());
+        assertEquals("dawn", new Patch("Dawn", null, "dawn").project());
     }
 }
