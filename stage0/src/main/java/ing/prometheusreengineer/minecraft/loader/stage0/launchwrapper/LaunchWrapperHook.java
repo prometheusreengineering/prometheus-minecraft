@@ -1,10 +1,10 @@
 package ing.prometheusreengineer.minecraft.loader.stage0.launchwrapper;
 
 import ing.prometheusreengineer.minecraft.loader.stage0.Loader;
+import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
 import net.minecraft.launchwrapper.ITweaker;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import org.spongepowered.asm.mixin.Mixins;
-import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
 
 import java.io.File;
 import java.net.MalformedURLException;

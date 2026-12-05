@@ -5,12 +5,12 @@ import cpw.mods.modlauncher.api.IModuleLayerManager;
 import cpw.mods.modlauncher.api.ITransformationService;
 import cpw.mods.modlauncher.api.ITransformer;
 import ing.prometheusreengineer.minecraft.loader.stage0.Loader;
+import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
+import ing.prometheusreengineer.minecraft.loader.stage0.Stage0Log;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.launch.MixinBootstrap;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
-import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
-import ing.prometheusreengineer.minecraft.loader.stage0.Stage0Log;
 
 import java.net.URL;
 import java.net.URLClassLoader;

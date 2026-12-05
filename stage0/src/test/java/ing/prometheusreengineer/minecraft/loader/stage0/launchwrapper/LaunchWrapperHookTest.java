@@ -1,10 +1,10 @@
 package ing.prometheusreengineer.minecraft.loader.stage0.launchwrapper;
 
+import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 
 import java.io.IOException;
 import java.net.URI;
@@ -14,10 +14,7 @@ import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class LaunchWrapperHookTest {
     private Path folder;
