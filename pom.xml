@@ -93,6 +93,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
                     <version>3.4.2</version>
+                    <configuration>
+                        <!-- Shade writes over the jar. Kept as "up to date", it would be shaded again with the
+                             previous build's copy of the lib inside, which wins over the new one. -->
+                        <forceCreation>true</forceCreation>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
