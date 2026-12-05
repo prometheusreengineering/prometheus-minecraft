@@ -70,17 +70,17 @@ public final class Bootstrap {
         try {
             new Bootstrap(context).patch();
         } catch (Throwable t) {
-            log.error("the core failed, no patches this launch", t);
+            log.error("core: failed, no patches this launch", t);
         }
     }
 
     private void patch() {
-        log.info("core %s, stage0 %s (contract %s), platform %s", version(), context.get("stage0Version"), context.get("contract"), context.get("platform"));
+        log.info("core: %s, stage0 %s (contract %s) on %s", version(), context.get("stage0Version"), context.get("contract"), context.get("platform"));
 
         // patches compile against minecraft-lib as provided, so it has to be where their classes are
         Path coreJar = (Path) context.get("coreJar");
-        log.info("adding %s to the class path for the patches", coreJar.getFileName());
         addToClasspath.accept(coreJar);
+        log.info("class path: added %s for the patches", coreJar.getFileName());
 
         List<Patch> applicable = new ArrayList<>();
         Set<String> repositories = new HashSet<>();
@@ -88,7 +88,7 @@ public final class Bootstrap {
             // one jar per repo, even if two entries point at it
             if (isTargetPresent(patch) && repositories.add(patch.repositoryName)) applicable.add(patch);
         }
-        log.info("%d applicable patches: %s", applicable.size(), names(applicable));
+        log.info("patches: %d applicable: %s", applicable.size(), names(applicable));
 
         String version = version();
         List<String[]> inits = new ArrayList<>();
@@ -129,14 +129,14 @@ public final class Bootstrap {
 
         ClassLoader game = gameClassLoader();
         if (game == null) {
-            log.info("%d patch entry points wait for Mixin to load the game's class loader", inits.size());
+            log.info("init: %d patch(es) wait for Mixin to load the game's class loader", inits.size());
             return;
         }
         try {
             // runPending catches everything itself, so what lands here is the game's loader not having it
             Class.forName(PatchInit.class.getName(), true, game).getMethod("runPending").invoke(null);
         } catch (Throwable t) {
-            log.error("could not initialize the patches through the game's class loader, Mixin will", t);
+            log.warn("init: not run through the game's class loader, Mixin will run it", t);
         }
     }
 
@@ -213,19 +213,19 @@ public final class Bootstrap {
                 json = Http.getString(Settings.get("patches.url", PATCHES_URL), Collections.emptyMap());
                 AtomicFiles.writeString(cache, json);
             } catch (IOException e) {
-                log.warn("could not fetch patches.json: %s", e.toString()); // expected offline, one line
+                log.warn("patches.json: could not fetch: %s", e.toString()); // expected offline, one line
             }
         }
         try {
             if (json == null && Files.isRegularFile(cache)) {
                 json = new String(Files.readAllBytes(cache), StandardCharsets.UTF_8);
-                log.info("using the cached patches.json");
+                log.info("patches.json: using the cached copy");
             }
             if (json == null) return Collections.emptyList();
             List<Patch> patches = GSON.fromJson(json, new TypeToken<List<Patch>>() {}.getType());
             return patches == null ? Collections.emptyList() : patches;
         } catch (IOException | JsonParseException e) {
-            log.error("patches.json is unreadable", e);
+            log.error("patches.json: unreadable, no patches this launch: %s", e.toString());
             return Collections.emptyList();
         }
     }

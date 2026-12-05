@@ -92,7 +92,7 @@ class Stage0Test {
         TestSupport.fakeCore(folder);
         System.setProperty("test.bootstrap.throw", "true");
         run();
-        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("the core failed"));
+        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("core: failed"));
     }
 
     @Test
@@ -100,7 +100,7 @@ class Stage0Test {
         TestSupport.fakeCore(folder);
         System.setProperty("test.bootstrap.broken", "true");
         run();
-        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("could not start the core"));
+        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("core: could not start"));
     }
 
     @Test

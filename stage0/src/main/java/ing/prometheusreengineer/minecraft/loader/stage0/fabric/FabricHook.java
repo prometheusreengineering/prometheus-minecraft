@@ -41,7 +41,7 @@ public class FabricHook implements LanguageAdapter, PreLaunchEntrypoint {
                     pendingMixinConfigs::add,
                     () -> FabricLauncherBase.getLauncher().getTargetClassLoader());
         } catch (Throwable t) {
-            Stage0Log.error("could not start on Fabric", t);
+            Stage0Log.error("fabric hook: could not start", t);
         }
     }
 
@@ -51,7 +51,7 @@ public class FabricHook implements LanguageAdapter, PreLaunchEntrypoint {
             try {
                 Mixins.addConfiguration(config);
             } catch (Throwable t) {
-                Stage0Log.error("could not register mixin config " + config, t);
+                Stage0Log.error("mixin config " + config + ": could not register", t);
             }
         }
         pendingMixinConfigs.clear();
@@ -94,7 +94,7 @@ public class FabricHook implements LanguageAdapter, PreLaunchEntrypoint {
                 }
             }
         } catch (Throwable t) {
-            Stage0Log.error("could not select the patches' mixin configs", t);
+            Stage0Log.error("mixin configs: could not select the patches' ones", t);
         }
     }
 

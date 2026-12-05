@@ -104,7 +104,7 @@ class FabricHookTest {
             new FabricHook().onPreLaunch();
             new FabricHook().onPreLaunch();
         });
-        assertTrue(log.contains("could not register mixin config patch.mixins.json"), log);
+        assertTrue(log.contains("mixin config patch.mixins.json: could not register"), log);
         assertEquals(log.indexOf("could not register"), log.lastIndexOf("could not register"), "registered once, then forgotten");
     }
 
@@ -123,7 +123,7 @@ class FabricHookTest {
         gameDir.setAccessible(true);
         gameDir.set(FabricLoaderImpl.INSTANCE, null);
         String log = console(FabricHook::onLanguageAdapterInit);
-        assertTrue(log.contains("could not start on Fabric"), log);
+        assertTrue(log.contains("fabric hook: could not start"), log);
     }
 
     @Test
@@ -188,7 +188,7 @@ class FabricHookTest {
         environment.transformer.processor.interrupted = 100;
         String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
         assertEquals(5, environment.transformer.processor.selected.size());
-        assertTrue(log.contains("could not select the patches' mixin configs"), log);
+        assertTrue(log.contains("mixin configs: could not select the patches' ones"), log);
     }
 
     @Test
@@ -197,12 +197,12 @@ class FabricHookTest {
         environment.transformer.processor.failure = new IllegalStateException("broken");
         String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
         assertEquals(1, environment.transformer.processor.selected.size());
-        assertTrue(log.contains("could not select the patches' mixin configs"), log);
+        assertTrue(log.contains("mixin configs: could not select the patches' ones"), log);
     }
 
     @Test
     void aMixinWithoutThoseInternalsIsOnlyLogged() {
         String log = console(() -> FabricHook.selectNewConfigs(() -> 1, Object::new));
-        assertTrue(log.contains("could not select the patches' mixin configs"), log);
+        assertTrue(log.contains("mixin configs: could not select the patches' ones"), log);
     }
 }

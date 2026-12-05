@@ -49,7 +49,7 @@ public final class Stage0 {
     private static boolean claim(String hook) {
         Object first = System.getProperties().putIfAbsent(CLAIM, hook);
         if (first == null) return true;
-        Stage0Log.info("%s hook skipped, %s already started Prometheus", hook, first);
+        Stage0Log.info("%s hook: skipped, %s already started prometheus", hook, first);
         return false;
     }
 
@@ -67,10 +67,10 @@ public final class Stage0 {
                            Supplier<ClassLoader> gameClassLoader) {
         if (!claim(platform.id)) return;
         try {
-            Stage0Log.info("stage0 %s on %s, java %s", version(), platform.id, System.getProperty("java.version"));
+            Stage0Log.info("stage0: %s on %s, java %s", version(), platform.id, System.getProperty("java.version"));
             Path core = CoreResolver.resolve();
             if (core == null) {
-                Stage0Log.warn("prometheus is off for this launch");
+                Stage0Log.warn("prometheus: off for this launch");
                 return;
             }
 
@@ -88,9 +88,9 @@ public final class Stage0 {
             ClassLoader loader = new ChildFirstClassLoader(core, Stage0.class.getClassLoader());
             Class.forName(BOOTSTRAP, true, loader).getMethod("run", Map.class).invoke(null, context);
         } catch (InvocationTargetException e) {
-            Stage0Log.error("the core failed", e.getCause());
+            Stage0Log.error("core: failed", e.getCause());
         } catch (Throwable t) {
-            Stage0Log.error("could not start the core", t);
+            Stage0Log.error("core: could not start", t);
         }
     }
 

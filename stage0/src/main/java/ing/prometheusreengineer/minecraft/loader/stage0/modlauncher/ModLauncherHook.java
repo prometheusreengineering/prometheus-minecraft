@@ -85,7 +85,7 @@ public class ModLauncherHook extends LegacyBase {
                 try {
                     Mixins.addConfiguration(config);
                 } catch (Throwable t) {
-                    Stage0Log.error("could not register mixin config " + config, t);
+                    Stage0Log.error("mixin config " + config + ": could not register", t);
                 }
             }
         } finally {
