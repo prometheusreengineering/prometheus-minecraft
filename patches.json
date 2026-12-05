@@ -20,7 +20,8 @@
         "name": "Dawn Client",
         "classPaths": [
             "net.digitalingot.feather.FeatherMod",
-            "net.digitalingot.loader.Main"
+            "net.digitalingot.loader.Main",
+            "net.digitalingot.loader.chain.ChainEntrypoint"
         ],
         "repositoryName": "minecraft-dawn"
     }
