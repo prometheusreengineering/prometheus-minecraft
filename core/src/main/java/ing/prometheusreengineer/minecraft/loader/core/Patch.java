@@ -1,5 +1,6 @@
 package ing.prometheusreengineer.minecraft.loader.core;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,6 +16,11 @@ public class Patch {
      * different entry class on each platform (Essential has one for Fabric, LaunchWrapper and ModLauncher).
      */
     public List<String> classPaths;
+    /**
+     * The single class of the format before {@link #classPaths}, which main's patches.json and older caches still use
+     * until stage 0 is released. Read too, so this core still finds those patches.
+     */
+    public String classPath;
     /**
      * The GitHub repo (under prometheusreengineering) whose latest release has the patch jar.
      */
@@ -34,6 +40,16 @@ public class Patch {
         this.name = name;
         this.classPaths = classPaths;
         this.repositoryName = repositoryName;
+    }
+
+    /**
+     * {@link #classPaths} and {@link #classPath} together.
+     */
+    List<String> classes() {
+        List<String> classes = new ArrayList<>();
+        if (classPaths != null) classes.addAll(classPaths);
+        if (classPath != null) classes.add(classPath);
+        return classes;
     }
 
     String project() {

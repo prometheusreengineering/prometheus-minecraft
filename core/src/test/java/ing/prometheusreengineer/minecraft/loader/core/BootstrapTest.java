@@ -115,6 +115,19 @@ class BootstrapTest {
     }
 
     @Test
+    void readsTheSingleClassOfTheOldFormat() throws IOException {
+        github.patchesJson = "["
+                + "{\"name\":\"Old\",\"classPath\":\"java.lang.String\",\"repositoryName\":\"minecraft-present\"},"
+                + "{\"name\":\"Old, absent\",\"classPath\":\"com.example.Missing\",\"repositoryName\":\"minecraft-absent\"}"
+                + "]";
+        release("minecraft-present", "present-1.jar", "present/A.class");
+
+        Bootstrap.run(context());
+
+        assertEquals(java.util.Arrays.asList("prometheus-core-test.jar", "present-1.jar"), loaded());
+    }
+
+    @Test
     void offlineUsesTheLastPatchList() throws IOException {
         github.patchesJson = "[{\"name\":\"Present\",\"classPaths\":[\"java.lang.String\"],\"repositoryName\":\"minecraft-present\"}]";
         release("minecraft-present", "present-1.jar", "present/A.class");

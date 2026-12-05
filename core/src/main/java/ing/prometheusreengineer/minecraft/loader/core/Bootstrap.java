@@ -234,8 +234,7 @@ public final class Bootstrap {
      * Any of the patch's classes: its target usually has a different entry class on each platform.
      */
     private static boolean isTargetPresent(@NotNull Patch patch) {
-        if (patch.classPaths == null) return false;
-        for (String className : patch.classPaths) {
+        for (String className : patch.classes()) {
             if (className != null && isClassPresent(className)) return true;
         }
         return false;
