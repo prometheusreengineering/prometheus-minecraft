@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.7",
+  "package": "ing.prometheusreengineer.minecraft.loader.core.mixin",
+  "plugin": "ing.prometheusreengineer.minecraft.loader.core.PatchInitPlugin",
+  "mixins": []
+}

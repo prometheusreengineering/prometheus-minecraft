@@ -1,10 +1,10 @@
 package ing.prometheusreengineer.minecraft.loader.stage0.modlauncher;
 
+import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 
 import java.io.IOException;
 import java.net.URL;
@@ -20,10 +20,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class LegacyLocatorTest {
     @TempDir

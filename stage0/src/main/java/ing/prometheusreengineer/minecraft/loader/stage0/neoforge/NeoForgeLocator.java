@@ -1,12 +1,12 @@
 package ing.prometheusreengineer.minecraft.loader.stage0.neoforge;
 
 import ing.prometheusreengineer.minecraft.loader.stage0.Loader;
+import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
 import net.neoforged.neoforgespi.ILaunchContext;
 import net.neoforged.neoforgespi.locating.IDiscoveryPipeline;
 import net.neoforged.neoforgespi.locating.IModFileCandidateLocator;
 import net.neoforged.neoforgespi.locating.IncompatibleFileReporting;
 import net.neoforged.neoforgespi.locating.ModFileDiscoveryAttributes;
-import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
 
 import java.nio.file.Paths;
 

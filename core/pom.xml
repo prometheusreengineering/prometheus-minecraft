@@ -30,6 +30,19 @@
             <version>2.2.4</version>
             <scope>provided</scope>
         </dependency>
+        <!-- PatchInitPlugin; the game's (or a mod's) Mixin at runtime -->
+        <dependency>
+            <groupId>org.spongepowered</groupId>
+            <artifactId>mixin</artifactId>
+            <version>0.8.7</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-tree</artifactId>
+            <version>9.7.1</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -53,6 +66,8 @@
                             <Automatic-Module-Name>prometheus.core</Automatic-Module-Name>
                             <!-- lets NeoForge (FML 11+) take it as a library rather than reject it as a mod -->
                             <FMLModType>GAMELIBRARY</FMLModType>
+                            <!-- FML 11+ registers a GAMELIBRARY's configs from here (PatchInitPlugin); elsewhere stage 0 does -->
+                            <MixinConfigs>prometheus-core.mixins.json</MixinConfigs>
                         </manifestEntries>
                     </archive>
                 </configuration>

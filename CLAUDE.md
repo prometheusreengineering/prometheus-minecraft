@@ -19,7 +19,8 @@ installed: prometheus-<version>-minecraft.jar   (stage0/, JDK only, rarely chang
    ▼
 GitHub release of this repo: prometheus-core.jar + .sha256   (core/ + minecraft-lib, unrenamed)
    │  reads patches.json, keeps the patches whose target class is present
-   │  downloads + verifies each, adds it to the class path, registers its mixin configs
+   │  downloads + verifies each, adds it to the class path, registers its mixin configs,
+   │  then calls each patch's PrometheusPatch.init on the game's side (PatchInit)
    ▼
 GitHub release of each patch repo: the patch jar
 ```
@@ -29,11 +30,30 @@ GitHub release of each patch repo: the patch jar
 - **Stage 0 finds the core through fixed URLs, not the API.** `releases/latest/download/prometheus-core.jar.sha256`
   says which core is the latest, and the jar is only downloaded when that hash changes. No JSON, and none of the 60 API
   calls an hour. So those two asset names are part of what every installed stage 0 depends on: **never rename them.**
+- **Patches have no entry points of their own.** Each declares its `PrometheusPatch` in
+  `META-INF/services/ing.prometheusreengineer.minecraft.patch.PrometheusPatch`. The core reads that file from the jar,
+  leaves the classes in system properties (`prometheus.loader.pending`), and `PatchInit.runPending()` calls them
+  through the game's class loader, where the patches' copy of the lib is. Two ways in, whichever comes first:
+  - **Directly**, where stage 0 passes `gameClassLoader` (contract 2: Fabric's Knot, LaunchWrapper's
+    `LaunchClassLoader`). On Fabric that's language adapter time, before any mod's entrypoint (Dawn needs it that early).
+  - **From the core's own mixin config** (`prometheus-core.mixins.json`, no mixins), whose plugin (`PatchInitPlugin`)
+    Mixin loads with the game's class loader when it prepares the configs: ModLauncher (the GAME layer only exists after
+    the scan) and NeoForge without ModLauncher. FML 11+ registers it from the core jar's `MixinConfigs` manifest entry,
+    as it does for every `FMLModType: GAMELIBRARY` jar; that's also how a patch's mixin config gets there, so patch jars
+    keep `MixinConfigs` and `FMLModType: GAMELIBRARY` in their manifest (metadata, not an entry point).
+
+  A patch's `init` runs before its target's classes load, so it must never touch them (they'd miss the mixins).
+  From the mixin config it also runs inside Mixin's lock, while a class is being transformed: `init` must never wait
+  for another thread that loads classes (a parallel stream is enough), or the game hangs. minecraft-lib 1.1.0's
+  log did exactly that on a patch's first line; 1.1.1 asks the class loaders on the calling thread.
 - **The core jar is the only minecraft-lib jar in the game.** It puts its own jar on the class path, so patches compile
   against the lib as `provided`. The core's child-first loader and the game's class path each load their own classes
   from it, so the core and the patches don't share the lib's static state. The core calls `Log.setOwner("loader")`.
 - **Logs:** `<prometheus folder>/logs/stage0.log` (stage 0) and `loader.log` (core). The prometheus folder is
   `%APPDATA%/.minecraft/prometheus` on Windows (`OS.getConfigFolder()`).
+  Every line follows the lib's format and style (its CLAUDE.md): `2026-12-04 19:19:05.965 INFO  [main]
+  (Prometheus/loader/releases) essential: downloaded ...`, lowercase topic names, lowercase messages without a closing
+  period, and patches named by project (`essential: loaded ...`), never by their `patches.json` display name.
 - **Caches:** `<prometheus folder>/cache/`: `core/`, `patches/<repo>/`, `patches.json`. Each jar folder keeps a
   `.properties` file with the file and its SHA-256, plus the tag and asset for patches. Cached cores are named by hash:
   `prometheus-core-<sha256>.jar`.
@@ -50,7 +70,7 @@ GitHub release of each patch repo: the patch jar
 
 | Hook | Platform | Registered in |
 |---|---|---|
-| `fabric/FabricHook` | Fabric: a language adapter (before any entrypoint) starts stage 0, `preLaunch` registers the mixin configs (Mixin isn't running yet when language adapters load) | `fabric.mod.json` `languageAdapters` and `entrypoints` |
+| `fabric/FabricHook` | Fabric: a language adapter (before any entrypoint) starts stage 0, `preLaunch` registers the mixin configs (Mixin isn't running yet when language adapters load) and has Mixin select them, again if another mod's config plugin interrupts the pass | `fabric.mod.json` `languageAdapters` and `entrypoints` |
 | `launchwrapper/LaunchWrapperHook` | Forge 1.8-1.12 (`ITweaker`) | `META-INF/MANIFEST.MF` `TweakClass` |
 | `modlauncher/ModLauncherHook` | Forge 1.14+, NeoForge ≤ 1.21.1 (`ITransformationService`) | `META-INF/services/cpw.mods.modlauncher.api.ITransformationService` |
 | `neoforge/NeoForgeLocator` | NeoForge without ModLauncher, FML 11+ (`IModFileCandidateLocator`) | `META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator` |
@@ -92,7 +112,7 @@ GitHub release of each patch repo: the patch jar
 - **Stage 0 almost never changes.** Users only get a new stage 0 by reinstalling, so anything that can live in the
   core goes in the core. Stage 0 depends on nothing but the JDK and the platform APIs its hooks implement (all
   `provided`). It must not use minecraft-lib, so `Settings.java` and `Stage0Log` are its own copies. **Keep
-  `Settings`/`OS` in sync with the lib.**
+  `Settings`/`OS` and `Stage0Log`'s line layout in sync with the lib.**
 - **The stage 0 ↔ core contract only grows.** An old stage 0 can run a new core, and the other way round. Only add
   keys to the map, bump `Stage0.CONTRACT` when you do, and make the core cope with a key that's missing. Never rename
   or remove `Bootstrap.run(Map)`.
@@ -107,7 +127,9 @@ GitHub release of each patch repo: the patch jar
 - **Never write over a jar that may be open.** Another running game keeps the jar open, and Windows then refuses to
   replace it. Download to a new name, and delete old jars one at a time, best effort.
 - **`patches.json` is read from `main` by every installed core.** One entry per patch repo: `name`, `classPaths` (any
-  one present means the target is installed) and `repositoryName` (`Patch`). Loaders from before stage 0 are not
+  one present means the target is installed) and `repositoryName` (`Patch`). Optional: `project` (the patch's folder
+  and log name, default the repo name without `minecraft-`) and `minCore` (the oldest core the patch works with; older
+  cores skip it). Loaders from before stage 0 are not
   supported anymore: they expected `classPath` as a single string. A format change breaks every core older than it,
   so prefer adding fields, which Gson ignores in older cores.
 
@@ -215,10 +237,8 @@ means no core updates. Users only need a new stage 0 jar when stage 0 itself cha
 
 ## Known gaps
 
-- Patches still load through their own mod metadata and mixin configs. Not built yet: calling their
-  `PrometheusPatch.init`, and removing their entry points.
-- Dawn isn't in `patches.json`. It needs its jsonproxy and Kotlin dependencies bundled first, and a check that stage
-  0's language adapter runs early enough for it.
+- Dawn and Lunar can't run in Verity (Feather and Lunar Client have their own launchers), so their loading through the
+  core is checked in game by hand.
 - The fixed-URL core download has only run against `FakeGitHub`, because no release has the new assets yet. Check it
   against a real release, redirects included.
 - Nothing has been launched on this design with the GAME layer and language adapter changes. They were checked on the

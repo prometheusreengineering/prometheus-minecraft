@@ -38,7 +38,9 @@ public final class Stage0Log {
     }
 
     private static synchronized void write(String level, String message, Throwable t) {
-        String line = "[Prometheus/stage0] (" + level + ") " + message;
+        // the same layout as minecraft-lib's Log (LogFile.line), which stage 0 can't depend on
+        String line = now() + " " + (level.length() == 4 ? level + " " : level) + " ["
+                + Thread.currentThread().getName() + "] (Prometheus/stage0) " + message;
         System.out.println(line);
         if (t != null) t.printStackTrace(System.out);
 
@@ -47,11 +49,39 @@ public final class Stage0Log {
             Files.createDirectories(file.getParent());
             boolean first = System.getProperties().putIfAbsent(STARTED, "true") == null;
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, first ? StandardOpenOption.TRUNCATE_EXISTING : StandardOpenOption.APPEND)) {
-                out.write(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date()) + " " + line + System.lineSeparator());
+                if (first) out.write(header());
+                out.write(line + System.lineSeparator());
                 if (t != null) out.write(stackTrace(t));
             }
         } catch (IOException | RuntimeException ignored) {
             // stdout already has it
+        }
+    }
+
+    private static String now() {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date());
+    }
+
+    /**
+     * The same header as minecraft-lib's log files. The hook stands in for their environment: stage 0 knows which one
+     * started it, and the core's {@code loader.log} names the loader and client from it.
+     */
+    static String header() {
+        String n = System.lineSeparator();
+        return "==== Prometheus/stage0 log, started " + now() + " ====" + n
+                + "jar:         " + jar() + n
+                + "java:        " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")" + n
+                + "os:          " + System.getProperty("os.name") + " " + System.getProperty("os.version")
+                + " (" + System.getProperty("os.arch") + ")" + n
+                + "folder:      " + Settings.configFolder() + n
+                + "hook:        " + System.getProperty("prometheus.stage0.claimed", "none yet") + n;
+    }
+
+    private static String jar() {
+        try {
+            return Stage0Log.class.getProtectionDomain().getCodeSource().getLocation().toString();
+        } catch (RuntimeException e) { // no code source, or a security manager in the way
+            return "unknown";
         }
     }
 
