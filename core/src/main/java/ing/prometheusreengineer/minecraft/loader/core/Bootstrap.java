@@ -95,22 +95,22 @@ public final class Bootstrap {
         for (Patch patch : applicable) {
             try {
                 if (!isCoreRecentEnough(version, patch.minCore)) {
-                    log.warn("%s: skipped, needs core %s or newer (this is %s)", patch.name, patch.minCore, version);
+                    log.warn("%s: skipped, needs core %s or newer (this is %s)", patch.project(), patch.minCore, version);
                     continue;
                 }
                 Path jar = ReleaseResolver.resolve(patch.repositoryName);
                 if (jar == null) {
-                    log.warn("%s: skipped, no jar", patch.name);
+                    log.warn("%s: skipped, no jar", patch.project());
                     continue;
                 }
                 List<String> entryPoints = services(jar);
                 addToClasspath.accept(jar);
                 for (String config : mixinConfigs(jar)) addMixinConfig.accept(config);
                 for (String entryPoint : entryPoints) inits.add(new String[]{patch.project(), entryPoint});
-                log.info("%s: loaded %s", patch.name, jar.getFileName());
+                log.info("%s: loaded %s", patch.project(), jar.getFileName());
             } catch (Throwable t) {
                 // one broken patch must not take the others down
-                log.error(patch.name + ": failed to load", t);
+                log.error("%s: failed to load", patch.project(), t);
             }
         }
         if (!inits.isEmpty()) init(inits, version);
@@ -269,7 +269,7 @@ public final class Bootstrap {
 
     private static @NotNull String names(@NotNull List<Patch> patches) {
         List<String> names = new ArrayList<>();
-        for (Patch patch : patches) names.add(patch.name);
+        for (Patch patch : patches) names.add(patch.project());
         return names.toString();
     }
 

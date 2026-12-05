@@ -38,7 +38,9 @@ public final class Stage0Log {
     }
 
     private static synchronized void write(String level, String message, Throwable t) {
-        String line = "[Prometheus/stage0] (" + level + ") " + message;
+        // the same layout as minecraft-lib's Log (LogFile.line), which stage 0 can't depend on
+        String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date()) + " "
+                + (level.length() == 4 ? level + " " : level) + " [" + Thread.currentThread().getName() + "] Prometheus/stage0: " + message;
         System.out.println(line);
         if (t != null) t.printStackTrace(System.out);
 
@@ -47,7 +49,7 @@ public final class Stage0Log {
             Files.createDirectories(file.getParent());
             boolean first = System.getProperties().putIfAbsent(STARTED, "true") == null;
             try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE, first ? StandardOpenOption.TRUNCATE_EXISTING : StandardOpenOption.APPEND)) {
-                out.write(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date()) + " " + line + System.lineSeparator());
+                out.write(line + System.lineSeparator());
                 if (t != null) out.write(stackTrace(t));
             }
         } catch (IOException | RuntimeException ignored) {

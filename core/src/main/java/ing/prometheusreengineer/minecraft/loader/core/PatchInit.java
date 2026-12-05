@@ -37,7 +37,7 @@ public final class PatchInit {
         // remove, not get: two callers (or two class loaders' copies of this class) must not init a patch twice
         Object pending = System.getProperties().remove(PENDING);
         if (!(pending instanceof String)) return;
-        Log log = Log.get("loader");
+        Log log = Log.get("loader", "init");
         String platform = System.getProperty(PLATFORM, "unknown");
         String coreVersion = System.getProperty(CORE_VERSION, "unknown");
         for (String[] entry : entries((String) pending)) {
@@ -53,7 +53,7 @@ public final class PatchInit {
                 patch.init(new PatchContext(project, platform, coreVersion));
                 log.info("%s: initialized %s", project, className);
             } catch (Throwable t) {
-                log.error(project + ": " + className + " failed to initialize", t);
+                log.error("%s: %s failed to initialize", project, className, t);
             }
         }
     }

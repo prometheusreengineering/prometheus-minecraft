@@ -8,7 +8,7 @@ import java.util.List;
  */
 public class Patch {
     /**
-     * For logging.
+     * A display name. Logs name the patch by {@link #project()} instead.
      */
     public String name;
     /**

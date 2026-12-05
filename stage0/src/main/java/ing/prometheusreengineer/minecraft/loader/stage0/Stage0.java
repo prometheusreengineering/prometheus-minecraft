@@ -70,7 +70,7 @@ public final class Stage0 {
             Stage0Log.info("stage0 %s on %s, java %s", version(), platform.id, System.getProperty("java.version"));
             Path core = CoreResolver.resolve();
             if (core == null) {
-                Stage0Log.warn("Prometheus is off for this launch");
+                Stage0Log.warn("prometheus is off for this launch");
                 return;
             }
 

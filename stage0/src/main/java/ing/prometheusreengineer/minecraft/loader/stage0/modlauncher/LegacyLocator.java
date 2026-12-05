@@ -48,7 +48,7 @@ final class LegacyLocator {
                 Stage0Log.warn("could not index %s for the class loader: %s", jar.getFileName(), t);
             }
         }
-        Stage0Log.info("ModLauncher 4-8: serving %d packages and %d resources from %d jars", packages.size(), resources.size(), jars.size());
+        Stage0Log.info("modlauncher 4-8: serving %d packages and %d resources from %d jars", packages.size(), resources.size(), jars.size());
     }
 
     private void add(JarEntry entry, Path jar) {
@@ -114,7 +114,7 @@ final class LegacyLocator {
                 }
             }
         } catch (Throwable t) {
-            Stage0Log.info("could not read ModLauncher's %s, keeping all ours: %s", field, t);
+            Stage0Log.info("could not read modlauncher's %s, keeping all ours: %s", field, t);
         }
         return result;
     }

@@ -51,6 +51,9 @@ GitHub release of each patch repo: the patch jar
   from it, so the core and the patches don't share the lib's static state. The core calls `Log.setOwner("loader")`.
 - **Logs:** `<prometheus folder>/logs/stage0.log` (stage 0) and `loader.log` (core). The prometheus folder is
   `%APPDATA%/.minecraft/prometheus` on Windows (`OS.getConfigFolder()`).
+  Every line follows the lib's format and style (its CLAUDE.md): `2026-12-04 19:19:05.965 INFO  [main]
+  Prometheus/loader/releases: essential: downloading ...`, lowercase topic names, lowercase messages without a closing
+  period, and patches named by project (`essential: loaded ...`), never by their `patches.json` display name.
 - **Caches:** `<prometheus folder>/cache/`: `core/`, `patches/<repo>/`, `patches.json`. Each jar folder keeps a
   `.properties` file with the file and its SHA-256, plus the tag and asset for patches. Cached cores are named by hash:
   `prometheus-core-<sha256>.jar`.
@@ -109,7 +112,7 @@ GitHub release of each patch repo: the patch jar
 - **Stage 0 almost never changes.** Users only get a new stage 0 by reinstalling, so anything that can live in the
   core goes in the core. Stage 0 depends on nothing but the JDK and the platform APIs its hooks implement (all
   `provided`). It must not use minecraft-lib, so `Settings.java` and `Stage0Log` are its own copies. **Keep
-  `Settings`/`OS` in sync with the lib.**
+  `Settings`/`OS` and `Stage0Log`'s line layout in sync with the lib.**
 - **The stage 0 ↔ core contract only grows.** An old stage 0 can run a new core, and the other way round. Only add
   keys to the map, bump `Stage0.CONTRACT` when you do, and make the core cope with a key that's missing. Never rename
   or remove `Bootstrap.run(Map)`.
