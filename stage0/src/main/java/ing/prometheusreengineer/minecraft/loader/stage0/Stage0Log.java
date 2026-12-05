@@ -40,7 +40,7 @@ public final class Stage0Log {
     private static synchronized void write(String level, String message, Throwable t) {
         // the same layout as minecraft-lib's Log (LogFile.line), which stage 0 can't depend on
         String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date()) + " "
-                + (level.length() == 4 ? level + " " : level) + " [" + Thread.currentThread().getName() + "] Prometheus/stage0: " + message;
+                + (level.length() == 4 ? level + " " : level) + " [" + Thread.currentThread().getName() + "] (Prometheus/stage0) " + message;
         System.out.println(line);
         if (t != null) t.printStackTrace(System.out);
 

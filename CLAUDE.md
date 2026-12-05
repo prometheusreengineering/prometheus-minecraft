@@ -52,7 +52,7 @@ GitHub release of each patch repo: the patch jar
 - **Logs:** `<prometheus folder>/logs/stage0.log` (stage 0) and `loader.log` (core). The prometheus folder is
   `%APPDATA%/.minecraft/prometheus` on Windows (`OS.getConfigFolder()`).
   Every line follows the lib's format and style (its CLAUDE.md): `2026-12-04 19:19:05.965 INFO  [main]
-  Prometheus/loader/releases: essential: downloading ...`, lowercase topic names, lowercase messages without a closing
+  (Prometheus/loader/releases) essential: downloaded ...`, lowercase topic names, lowercase messages without a closing
   period, and patches named by project (`essential: loaded ...`), never by their `patches.json` display name.
 - **Caches:** `<prometheus folder>/cache/`: `core/`, `patches/<repo>/`, `patches.json`. Each jar folder keeps a
   `.properties` file with the file and its SHA-256, plus the tag and asset for patches. Cached cores are named by hash:

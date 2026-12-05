@@ -39,8 +39,8 @@ class Stage0LogTest {
 
         String log = log();
         assertFalse(log.contains("last launch"), log);
-        assertTrue(log.contains("INFO  [main] Prometheus/stage0: hook fabric"), log);
-        assertTrue(log.contains("WARN  [main] Prometheus/stage0: then 2 more"), log);
+        assertTrue(log.contains("INFO  [main] (Prometheus/stage0) hook fabric"), log);
+        assertTrue(log.contains("WARN  [main] (Prometheus/stage0) then 2 more"), log);
     }
 
     @Test
