@@ -1,56 +1,55 @@
 # What's missing
 
 The open work, most urgent first. The plan and the reasoning behind it are in [ROADMAP.md](ROADMAP.md). Last updated
-2026-10-27.
+2026-12-04.
 
-## Before merging `stage0-core` and releasing
+## Before releasing
 
-1. **Re-test the current build in game.** The in-game tests ran before `patches.json` switched to `classPaths` and
-   before minecraft-lib was refactored for coverage. One launch on Forge 1.8.9 and one on Fabric is enough. Until the
-   branch is merged, point the core at the branch's `patches.json`:
-   `-Dprometheus.patches.url=https://raw.githubusercontent.com/prometheusreengineering/prometheus-minecraft/stage0-core/patches.json`
-2. **Launch the versions nobody has tried yet:**
-   - Forge 1.20.1, the Java 17 route
-   - NeoForge 1.21.8
-   - Fabric 1.16.5 (the oldest) and 26.3 (the newest)
-
-   The README's Compatibility section has the full table.
-3. **Release in the right order.** Merging changes `patches.json` on `main`:
+1. **Check Lunar and Dawn in game by hand.** Verity can't launch Lunar Client or Feather. Install only stage 0 and
+   point the core and the patch at local builds (`-Dprometheus.core.path=...`,
+   `-Dprometheus.patch.minecraft-lunar.path=...` or `-Dprometheus.patch.minecraft-dawn.path=...`). Then check that
+   `loader.log` shows `initialized` for the patch, and that the patch works.
+2. **Release in the right order.** Merging changes `patches.json` on `main`:
    - Loaders installed before stage 0 stop loading patches as soon as it's merged.
-   - The new stage 0 does nothing until a release has a `prometheus-core-*.jar`.
+   - The new stage 0 does nothing until a release has `prometheus-core.jar` and its `.sha256`.
+   - Patches converted to the loader do nothing when installed as mods.
 
-   So merge and publish the release (with **both** jars) together, and tell users to replace their jar.
+   So, in this order:
+   1. Release minecraft-lib 1.1.1. It fixes the Windows folder and a hang on ModLauncher.
+   2. Release each converted patch, with its jar attached.
+   3. Merge the loader and publish its release with all three files.
+   4. Tell users to replace their jars with stage 0.
+3. **Point minecraft-essential's Verity at the release.** It builds the loader and the lib from branches
+   (`LOADER_REF`, `LIB_REF`) until they're released.
 
 ## Infrastructure
 
 4. ~~**Automated tests for the loader.**~~ Done:
    - JUnit tests in every module, with JaCoCo coverage enforced by `mvn verify`
    - `core` and `stage0-legacy` at 100%
-   - `stage0` at 100% except the Mixin calls in the hooks, which only run in a game
-5. **CI.** Nothing runs minecraft-lib's tests or its coverage check on push, and loader releases are built and
-   uploaded by hand. A GitHub Actions workflow could build both jars and attach them to the release, so neither one
-   can be forgotten.
-6. **Publish minecraft-lib.** It only exists in each developer's `~/.m2` after a `mvn install`. Anyone else, and any
-   CI, has to clone and install it before the loader or a patch can build. GitHub Packages or JitPack would fix this.
+   - `stage0` at 100%, except the Mixin calls in the hooks, which only run in a game
+5. **CI.** Nothing runs the loader's or minecraft-lib's tests on push, and loader releases are built and uploaded by
+   hand. A GitHub Actions workflow could build both jars and attach them to the release, so neither one can be
+   forgotten. minecraft-lunar has no CI either.
+6. ~~**Publish minecraft-lib.**~~ Done: released versions are on `https://maven.prometheusreengineer.ing/`.
 
 ## Phase 3: the patches
 
-7. **The core calls `PrometheusPatch.init`.** It needs the right moment on each platform. On ModLauncher that's after
-   the GAME layer exists.
-8. **Convert the patches** ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
-   [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
-   [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)):
-   - use minecraft-lib as `provided`
-   - remove their own entry points and mod metadata
-   - add one `PrometheusPatch`
-9. **Dawn:**
-   - bundle and rename jsonproxy and the Kotlin standard library in its jar
-   - add it to `patches.json`
-   - check that Fabric `preLaunch` still sets `DAWN_API_URL` before Feather reads it
-10. **Mixins on ModLauncher 1.21+.** Find out whether patch mixins load through the core's registration or through the
-    patch's `mods.toml` `[[mixins]]`, before that metadata is deleted.
-11. **`minCore` in `patches.json`:** the oldest core a patch works with, once patches use lib API newer than a cached
-    core might have.
+7. ~~**The core calls `PrometheusPatch.init`.**~~ Done:
+   - on Fabric and LaunchWrapper, directly through the game's class loader (contract 2);
+   - elsewhere, from the core's own mixin config.
+8. ~~**Convert the patches.**~~ Done, in pull requests: Essential, Lunar and Dawn use minecraft-lib as `provided`,
+   have no entry points or mod metadata, and declare one `PrometheusPatch`.
+9. ~~**Dawn.**~~ Done:
+   - jsonproxy and Kotlin are bundled and relocated;
+   - Dawn is in `patches.json`;
+   - its init runs at Fabric language adapter time, as its own entry did.
+
+   Still unchecked: whether `DAWN_API_URL` is set before Feather reads it (item 1).
+10. ~~**Mixins on ModLauncher 1.21+.**~~ Done: the core registers them, and on FML without ModLauncher, FML reads the
+    patch jar's `MixinConfigs` manifest entry. Patches keep only `FMLModType: GAMELIBRARY` and `MixinConfigs` in
+    their manifest.
+11. ~~**`minCore` in `patches.json`.**~~ Done: optional, and older cores ignore it.
 
 ## Risks to keep in mind
 
@@ -59,6 +58,6 @@ The open work, most urgent first. The plan and the reasoning behind it are in [R
     remove them.
 13. **Stage 0 has its own copy of minecraft-lib's `Settings`/`OS`**, kept in sync by hand, because stage 0 can't
     depend on the lib.
-14. **Not checked in game yet:**
-    - Lunar with `Console.STDERR` as its default console
-    - the NeoForge locator (FML 11+) loading an actual patch
+14. **A patch's `init` runs inside Mixin's lock on ModLauncher.** It must never wait for another thread that loads
+    classes, or the game hangs.
+15. **Not checked in game yet:** Lunar with `Console.STDERR` as its default console.

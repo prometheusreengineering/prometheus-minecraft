@@ -14,10 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class Stage0Test {
     private Path folder;
@@ -37,13 +34,18 @@ class Stage0Test {
     }
 
     private void run() {
-        Stage0.run("test", Paths.get("game"), classpath::add, configs::add);
+        Stage0.run(Loader.FABRIC, Paths.get("game"), classpath::add, configs::add);
     }
 
     @Test
-    void theFirstHookClaimsTheJvm() {
-        assertTrue(Stage0.claim("modlauncher"));
-        assertFalse(Stage0.claim("neoforge"));
+    void theFirstHookClaimsTheJvm() throws IOException {
+        TestSupport.fakeCore(folder);
+        Stage0.run(Loader.MODLAUNCHER, Paths.get("game"), classpath::add, configs::add);
+        Object first = System.getProperties().remove("test.bootstrap.context");
+        assertEquals("modlauncher", ((Map<?, ?>) first).get("platform"));
+
+        Stage0.run(Loader.NEOFORGE, Paths.get("game"), classpath::add, configs::add);
+        assertNull(System.getProperties().get("test.bootstrap.context"), "the second hook starts nothing");
         assertEquals("modlauncher", System.getProperty("prometheus.stage0.claimed"));
     }
 
@@ -58,11 +60,21 @@ class Stage0Test {
         Map<?, ?> context = (Map<?, ?>) System.getProperties().get("test.bootstrap.context");
         assertEquals(Stage0.CONTRACT, context.get("contract"));
         assertEquals("2.0.0-minecraft", context.get("stage0Version"));
-        assertEquals("test", context.get("platform"));
+        assertEquals("fabric", context.get("platform"));
         assertEquals(Paths.get("game"), context.get("gameDir"));
         assertEquals(core, context.get("coreJar"));
         assertEquals(1, classpath.size());
         assertEquals(2, configs.size());
+        assertFalse(context.containsKey("gameClassLoader"), "only hooks that have one pass it");
+    }
+
+    @Test
+    void passesTheGamesClassLoader() throws IOException {
+        TestSupport.fakeCore(folder);
+        ClassLoader game = getClass().getClassLoader();
+        Stage0.run(Loader.FABRIC, Paths.get("game"), classpath::add, configs::add, () -> game);
+        Map<?, ?> context = (Map<?, ?>) System.getProperties().get("test.bootstrap.context");
+        assertEquals(game, ((java.util.function.Supplier<?>) context.get("gameClassLoader")).get());
     }
 
     @Test
@@ -77,7 +89,7 @@ class Stage0Test {
         TestSupport.fakeCore(folder);
         System.setProperty("test.bootstrap.throw", "true");
         run();
-        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("the core failed"));
+        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("core: failed"));
     }
 
     @Test
@@ -85,7 +97,7 @@ class Stage0Test {
         TestSupport.fakeCore(folder);
         System.setProperty("test.bootstrap.broken", "true");
         run();
-        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("could not start the core"));
+        assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("core: could not start"));
     }
 
     @Test

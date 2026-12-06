@@ -9,9 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class Stage0LogTest {
     @TempDir
@@ -39,8 +37,22 @@ class Stage0LogTest {
 
         String log = log();
         assertFalse(log.contains("last launch"), log);
-        assertTrue(log.contains("[Prometheus/stage0] (INFO) hook fabric"), log);
-        assertTrue(log.contains("[Prometheus/stage0] (WARN) then 2 more"), log);
+        assertTrue(log.contains("INFO  [main] (Prometheus/stage0) hook fabric"), log);
+        assertTrue(log.contains("WARN  [main] (Prometheus/stage0) then 2 more"), log);
+    }
+
+    @Test
+    void eachLaunchStartsWithAHeader() throws IOException {
+        System.setProperty("prometheus.stage0.claimed", "fabric");
+        Stage0Log.info("first");
+        Stage0Log.info("second");
+
+        String log = log();
+        assertTrue(log.startsWith("==== Prometheus/stage0 log, started "), log);
+        assertTrue(log.contains("java:        " + System.getProperty("java.version")), log);
+        assertTrue(log.contains("folder:      " + folder), log);
+        assertTrue(log.contains("hook:        fabric"), log);
+        assertEquals(log.indexOf("===="), log.lastIndexOf("==== "), log); // once, not per line
     }
 
     @Test

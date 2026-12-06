@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -17,6 +18,7 @@ final class TestSupport {
     private static final String[] PROPERTIES = {
             "prometheus.folder", "prometheus.offline", "prometheus.update.interval", "prometheus.github.api",
             "prometheus.patches.url", "prometheus.patch.minecraft-test.path",
+            PatchInit.PENDING, PatchInit.PLATFORM, PatchInit.CORE_VERSION,
     };
 
     /**
@@ -53,6 +55,21 @@ final class TestSupport {
             for (String entry : entries) {
                 out.putNextEntry(new JarEntry(entry));
                 out.write("x".getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        return file;
+    }
+
+    /**
+     * A jar with each entry's own text.
+     */
+    static Path jar(Path file, Map<String, String> entries) throws IOException {
+        Files.createDirectories(file.getParent());
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(file))) {
+            for (Map.Entry<String, String> entry : entries.entrySet()) {
+                out.putNextEntry(new JarEntry(entry.getKey()));
+                out.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
                 out.closeEntry();
             }
         }

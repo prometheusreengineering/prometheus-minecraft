@@ -2,10 +2,10 @@ package ing.prometheusreengineer.minecraft.loader.stage0.modlauncher;
 
 import cpw.mods.modlauncher.api.IModuleLayerManager;
 import cpw.mods.modlauncher.api.ITransformationService;
+import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -13,14 +13,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ModLauncherHookTest {
-    private final boolean modern = ModLauncherHook.modern;
+    private final boolean layered = ModLauncherHook.layered;
     private Path folder;
     private Path patch;
 
@@ -34,7 +30,7 @@ class ModLauncherHookTest {
 
     @AfterEach
     void tearDown() {
-        ModLauncherHook.modern = modern;
+        ModLauncherHook.layered = layered;
         TestSupport.clear();
     }
 
@@ -59,47 +55,58 @@ class ModLauncherHookTest {
 
     @Test
     void anotherHookAlreadyRan() {
-        assertTrue(ing.prometheusreengineer.minecraft.loader.stage0.Stage0.claim("neoforge"));
+        // what Stage0's claim leaves behind
+        System.setProperty("prometheus.stage0.claimed", "neoforge");
         ModLauncherHook hook = new ModLauncherHook();
         hook.onLoad(null, Collections.<String>emptySet());
 
-        assertTrue(hook.beginScanning(null).isEmpty());
+        assertTrue(hook.completeScan(null).isEmpty());
         assertTrue(hook.legacyScan().isEmpty());
         assertNull(hook.additionalClassesLocator());
         assertNull(hook.additionalResourcesLocator());
     }
 
     @Test
+    void scannedBeforeOnLoad() {
+        ModLauncherHook hook = new ModLauncherHook();
+        assertTrue(hook.completeScan(null).isEmpty());
+        assertTrue(hook.legacyScan().isEmpty());
+    }
+
+    @Test
     void noPatchesNoMixins() {
         ModLauncherHook hook = new ModLauncherHook();
         hook.onLoad(null, Collections.<String>emptySet());
-        assertTrue(hook.beginScanning(null).isEmpty());
+        assertTrue(hook.completeScan(null).isEmpty());
         assertTrue(hook.legacyScan().isEmpty());
         assertNull(hook.additionalClassesLocator(), "no jars, no locator");
     }
 
     @Test
-    void modernPutsPatchesInTheGameLayer() {
-        ModLauncherHook.modern = true;
-        List<ITransformationService.Resource> resources = loaded().beginScanning(null);
+    void modLauncher9PutsPatchesInTheGameLayerAfterTheScan() {
+        ModLauncherHook.layered = true;
+        ModLauncherHook hook = loaded();
+        // 9-11 drop GAME resources from beginScanning
+        assertTrue(hook.beginScanning(null).isEmpty());
+        // without a running game Mixin refuses the config, which is only logged
+        List<ITransformationService.Resource> resources = hook.completeScan(null);
         assertEquals(1, resources.size());
         assertEquals(IModuleLayerManager.Layer.GAME, resources.get(0).target());
     }
 
     @Test
-    void olderModLauncherUsesThePluginLayerAndRegistersMixins() {
-        ModLauncherHook.modern = false;
-        List<ITransformationService.Resource> resources = loaded().beginScanning(null);
-        assertEquals(IModuleLayerManager.Layer.PLUGIN, resources.get(0).target());
+    void olderModLauncherRegistersMixinsOnLoad() {
+        ModLauncherHook.layered = false;
+        assertEquals(1, loaded().legacyScan().size());
     }
 
     @Test
     void olderModLauncherWithAPatchWithoutMixins() {
-        ModLauncherHook.modern = false;
+        ModLauncherHook.layered = false;
         System.setProperty("test.bootstrap.jars", patch.toString());
         ModLauncherHook hook = new ModLauncherHook();
         hook.onLoad(null, Collections.<String>emptySet());
-        assertEquals(1, hook.beginScanning(null).size());
+        assertEquals(1, hook.legacyScan().size());
     }
 
     @Test
@@ -115,8 +122,8 @@ class ModLauncherHookTest {
     }
 
     @Test
-    void java21Check() {
-        assertTrue(ModLauncherHook.hasMethod(String.class, "isEmpty"));
-        assertFalse(ModLauncherHook.hasMethod(String.class, "noSuchMethod"));
+    void modLauncher9Check() {
+        assertTrue(ModLauncherHook.hasClass("cpw.mods.modlauncher.api.IModuleLayerManager"));
+        assertFalse(ModLauncherHook.hasClass("cpw.mods.modlauncher.NoSuchClass"));
     }
 }

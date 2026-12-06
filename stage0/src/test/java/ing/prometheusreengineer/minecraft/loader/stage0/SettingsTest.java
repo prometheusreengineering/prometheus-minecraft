@@ -1,6 +1,6 @@
 package ing.prometheusreengineer.minecraft.loader.stage0;
 
-import ing.prometheusreengineer.minecraft.util.Env;
+import ing.prometheusreengineer.minecraft.util.os.Env;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -8,10 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class SettingsTest {
     private final String osName = System.getProperty("os.name");

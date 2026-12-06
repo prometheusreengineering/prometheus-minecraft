@@ -1,12 +1,11 @@
 package ing.prometheusreengineer.minecraft.loader.stage0.neoforge;
 
+import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 import net.neoforged.neoforgespi.ILaunchContext;
 import net.neoforged.neoforgespi.locating.IDiscoveryPipeline;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ing.prometheusreengineer.minecraft.loader.stage0.Stage0;
-import ing.prometheusreengineer.minecraft.loader.stage0.TestSupport;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
@@ -14,9 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class NeoForgeLocatorTest {
     private Path folder;
@@ -54,7 +51,8 @@ class NeoForgeLocatorTest {
 
     @Test
     void anotherHookAlreadyRan() {
-        Stage0.claim("modlauncher");
+        // what Stage0's claim leaves behind
+        System.setProperty("prometheus.stage0.claimed", "modlauncher");
         new NeoForgeLocator().findCandidates((ILaunchContext) null, pipeline);
         assertTrue(added.isEmpty());
         assertNull(System.getProperties().get("test.bootstrap.context"));

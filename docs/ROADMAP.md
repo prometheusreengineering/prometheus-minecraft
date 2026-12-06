@@ -1,7 +1,7 @@
 # Roadmap: the loader as the only way in
 
 Prometheus is moving from "every patch is its own mod, plus a loader that downloads them" to "the loader is the only way
-in". This page is the plan, why each decision was made, and what's done. Last updated 2026-10-27.
+in". This page is the plan, why each decision was made, and what's done. Last updated 2026-11-06.
 
 ## Why
 
@@ -11,7 +11,7 @@ own renamed copy of it.
 
 Instead, the loader becomes the only entry point:
 
-- **One copy of minecraft-lib in the game**, unrenamed, so there are no copies to keep in sync.
+- **One minecraft-lib jar in the game**, unrenamed, so there are no copies to keep in sync.
 - **Everything updates itself.** The lib ships inside the loader's auto-updated core.
 - **One place handles platforms.** The loader deals with Fabric, Forge and NeoForge, so patches don't each need entry
   points for every platform.
@@ -20,10 +20,10 @@ Instead, the loader becomes the only entry point:
 
 ```
 installed: prometheus-<version>-minecraft.jar   (stage 0, Java 8, JDK only, rarely changes)
-   │  one hook per platform: Fabric preLaunch | LaunchWrapper tweaker | ModLauncher service | NeoForge locator
-   │  downloads + verifies the core, or uses the cached one when offline
+   │  one hook per platform: Fabric language adapter | LaunchWrapper tweaker | ModLauncher service | NeoForge locator
+   │  downloads + verifies the core from a fixed URL, or uses the cached one when offline
    ▼
-GitHub release: prometheus-core-<version>.jar   (loader logic + minecraft-lib, unrenamed)
+GitHub release: prometheus-core.jar + .sha256   (loader logic + minecraft-lib, unrenamed)
    │  reads patches.json, keeps the patches whose target is installed
    │  downloads + verifies each, adds it to the class path, registers its mixin configs, calls PrometheusPatch.init
    ▼
@@ -33,10 +33,16 @@ GitHub releases of each patch: lunar, essential, dawn
 
 - **Stage 0 → core** passes only JDK types: stage 0 calls `Bootstrap.run(Map<String, Object>)` by reflection, so it
   doesn't matter which class loader each side lives in. The keys are versioned by `Stage0.CONTRACT`.
-- **One release instead of two.** The lib ships inside the core, so there's no matrix of loader and lib versions.
+- **One release instead of two.** The lib ships inside the core, so there's no matrix of loader and lib versions, and
+  a new lib, even a new major version, never needs a new stage 0.
+- **Stage 0 knows as little as possible.** It's the one jar users can't easily update, so it reads two fixed URLs
+  (`releases/latest/download/prometheus-core.jar` and its `.sha256`) instead of the REST API, and parses no JSON. The
+  cost is that those two names can never change. We tried moving the update logic into the lib, with a self-updating
+  stage 1 (`stage0-core-stage1-backup`), and dropped it: a core release already updates the lib, and it added a lib/core
+  version matrix, a second download host, and a new stage 0 for every lib major version.
 - **Downloads are safe.**
-  - Every jar is checked against the SHA-256 GitHub publishes for the release asset.
-  - GitHub is asked at most once per `update.interval` (the unauthenticated API allows 60 calls an hour).
+  - Patches are checked against the SHA-256 GitHub publishes for the release asset, and the core against its `.sha256`.
+  - Each is checked at most once per `update.interval` (the unauthenticated API allows 60 calls an hour).
   - Offline launches use the last verified cache.
   - A jar that another running game may have open is never overwritten.
 
@@ -89,40 +95,42 @@ static field.
 
 ### Phase 2: the loader split into stage 0 and the core. Done, not released.
 
-- Built and tested in game with today's patches. The README's Compatibility section has the version table.
-- `patches.json` lists several target classes per patch (`classPaths`), so Essential is one entry instead of three.
+- `patches.json` lists several target classes per patch (`classPaths`), so Essential is one entry instead of four.
   Loaders from before stage 0 can't read this format, which is intended.
-- To release: merge `stage0-core`, then publish a release with **both** jars attached.
+- To release: merge it, then publish a release with the stage 0 jar, `prometheus-core.jar` and
+  `prometheus-core.jar.sha256` attached.
 
-### Phase 3: the patches. Not started.
+### Phase 3: the patches. Done, in pull requests, not released.
 
-For each of [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
-[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential) and
-[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn):
+[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
+[minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar) and
+[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn) each:
 
-- **Use the lib:** delete the copied `OS`, `PathUtil` and `GsonUtil`, depend on minecraft-lib as `provided`, and log
-  through `Log.get("<project>")`. Essential keeps its own `GsonUtil` for Essential's types, which use Essential's
-  relocated Gson annotations.
-- **Remove the entry points:**
-  - Fabric `entrypoints`/`mixins`
-  - manifest `TweakClass`/`MixinConfigs`
-  - the mod entries in `mods.toml` and `neoforge.mods.toml`
-- **Add one `PrometheusPatch`**, registered in `META-INF/services`:
-  - Essential: `PrometheusEssential.initMixins`
-  - Lunar: `StaffMods.unlock` and the `FileUtils` setup
-  - Dawn: the body of its language adapter's static block
-- **Dawn:** bundle and rename jsonproxy and the Kotlin standard library in its jar (Gradle shadow) instead of Loom's
-  `include`, because jars the loader adds can't load bundled jars. Then add it to `patches.json`.
+- use minecraft-lib as `provided` (Essential keeps its own `GsonUtil`, for Essential's relocated Gson);
+- have no entry points or mod metadata. The manifest keeps `FMLModType: GAMELIBRARY` and `MixinConfigs`, which is
+  how FML without ModLauncher finds their mixin configs;
+- declare one `PrometheusPatch` in `META-INF/services`:
+  - Essential's and Lunar's only log: both start from their mixins;
+  - Dawn's does what its language adapter did.
 
-Still to check before or during this phase:
+Dawn bundles and relocates jsonproxy and Kotlin with Shadow, because the loader can't read Loom's nested jars.
 
-- **Dawn's timing:** with Fabric `preLaunch` instead of a language adapter, is `DAWN_API_URL` still set before
-  Feather reads it?
-- **Mixins on ModLauncher 1.21+:** do patch mixins load through the core's registration, or through the patch's
-  `mods.toml` `[[mixins]]`? Patches may need to keep `[[mixins]]` (metadata only, no entry point).
-- **Calling `PrometheusPatch.init`:** at the right moment on each platform. On ModLauncher that's after the GAME layer
-  exists.
-- **A minimum core version per patch** (`minCore` in `patches.json`), once patches depend on newer lib API.
+**How the core calls `init`.** The core runs in stage 0's class loader, with its own copy of the lib, so it never
+calls a patch itself:
+
+1. It leaves the patches' `PrometheusPatch` classes in system properties.
+2. `PatchInit.runPending()` calls them from the game's class loader, where the patches' copy of the lib is.
+3. That happens from whichever of these runs first:
+   - **Directly**, where stage 0 passes `gameClassLoader` (contract 2): Fabric (Knot) and LaunchWrapper.
+   - **From the core's own mixin config**, whose plugin Mixin loads through the game's class loader: ModLauncher, and
+     FML without ModLauncher (which reads the config from the core jar's manifest).
+
+In the plugin, `init` runs inside Mixin's lock. A patch must not wait there for another thread that loads classes:
+minecraft-lib 1.1.0's logger did, and hung ModLauncher games at random.
+
+**Verified:** Essential's Verity passed all its checks through stage 0 on every Minecraft version and loader Essential
+ships for, on Linux and Windows. The README's Compatibility section has the table. Lunar and Dawn are left to check by
+hand.
 
 ## Verification
 
