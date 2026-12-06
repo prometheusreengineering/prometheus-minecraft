@@ -5,11 +5,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import ing.prometheusreengineer.minecraft.log.Log;
-import ing.prometheusreengineer.minecraft.util.io.AtomicFiles;
+import ing.prometheusreengineer.minecraft.util.Settings;
 import ing.prometheusreengineer.minecraft.util.http.Hashing;
 import ing.prometheusreengineer.minecraft.util.http.Http;
+import ing.prometheusreengineer.minecraft.util.io.AtomicFiles;
 import ing.prometheusreengineer.minecraft.util.os.OS;
-import ing.prometheusreengineer.minecraft.util.Settings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -104,8 +104,8 @@ final class ReleaseResolver {
             if (Files.exists(target))
                 target = dir.resolve(name.substring(0, name.length() - ".jar".length()) + "-" + System.currentTimeMillis() + ".jar");
 
-            log.info("%s: downloading %s (%s)", repository, name, tag);
             Http.download(asset.get("browser_download_url").getAsString(), target, digest);
+            log.info("%s: downloaded %s (%s)", repository, name, tag);
             String sha256 = Hashing.sha256(target);
             if (digest == null)
                 log.warn("%s: release %s publishes no digest, trusting the download (%s)", repository, tag, sha256);
@@ -146,7 +146,7 @@ final class ReleaseResolver {
             if (Hashing.matches(Hashing.sha256(jar), sha256)) return jar;
             log.warn("%s: cached %s changed, ignoring it", repository, file);
         } catch (IOException e) {
-            log.warn("%s: cached %s is missing or unreadable, ignoring it: %s", repository, file, e);
+            log.warn("%s: cached %s is missing or unreadable, ignoring it: %s", repository, file, e.toString());
         }
         return null;
     }
@@ -161,11 +161,11 @@ final class ReleaseResolver {
                 try {
                     Files.deleteIfExists(jar);
                 } catch (IOException e) {
-                    log.info("old %s is still in use, leaving it for now", jar.getFileName());
+                    log.info("%s: still in use, leaving it for now", jar.getFileName());
                 }
             }
         } catch (IOException e) {
-            log.warn("could not list old jars in %s: %s", dir, e);
+            log.warn("%s: could not list the old jars: %s", dir, e.toString());
         }
     }
 
@@ -175,7 +175,7 @@ final class ReleaseResolver {
         try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             properties.load(in);
         } catch (IOException | IllegalArgumentException e) {
-            log.warn("ignoring unreadable %s: %s", file, e);
+            log.warn("%s: unreadable, ignored: %s", file, e.toString());
         }
         return properties;
     }
@@ -186,7 +186,7 @@ final class ReleaseResolver {
             properties.store(out, "Prometheus core: the cached release");
             AtomicFiles.writeString(file, out.toString());
         } catch (IOException e) {
-            log.warn("could not save %s: %s", file, e);
+            log.warn("%s: could not save: %s", file, e.toString());
         }
     }
 

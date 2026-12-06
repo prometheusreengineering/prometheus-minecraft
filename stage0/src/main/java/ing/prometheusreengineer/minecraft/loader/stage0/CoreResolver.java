@@ -52,10 +52,10 @@ final class CoreResolver {
         if (override != null) {
             Path jar = Paths.get(override).toAbsolutePath();
             if (Files.isRegularFile(jar)) {
-                Stage0Log.info("using core from core.path: %s", jar);
+                Stage0Log.info("core: using %s from core.path", jar);
                 return jar;
             }
-            Stage0Log.warn("core.path %s is not a file", jar);
+            Stage0Log.warn("core: core.path %s is not a file", jar);
             return null;
         }
 
@@ -69,19 +69,19 @@ final class CoreResolver {
         boolean due = System.currentTimeMillis() - checkedAt >= interval;
 
         if (Settings.getBoolean("offline", false)) {
-            Stage0Log.info("offline: not checking for updates");
+            Stage0Log.info("core: offline, not checking for updates");
         } else if (cached == null || due) {
             try {
                 return update(dir, stateFile, state, cached);
             } catch (Throwable t) {
-                Stage0Log.warn("could not check for core updates: %s", t);
+                Stage0Log.warn("core: could not check for updates: %s", t);
             }
         }
 
         if (cached != null) {
-            Stage0Log.info("using cached core %s", cached.getFileName());
+            Stage0Log.info("core: using cached %s", cached.getFileName());
         } else {
-            Stage0Log.warn("no verified core in %s", dir);
+            Stage0Log.warn("core: no verified jar in %s", dir);
         }
         return cached;
     }
@@ -92,7 +92,7 @@ final class CoreResolver {
 
         Path result;
         if (cached != null && sha256.equals(state.getProperty("sha256"))) {
-            Stage0Log.info("core %s is up to date", cached.getFileName());
+            Stage0Log.info("core: %s is up to date", cached.getFileName());
             result = cached;
         } else {
             // Never write over a jar that may be open: another running game holds it (Windows won't replace it then),
@@ -100,8 +100,8 @@ final class CoreResolver {
             Path target = dir.resolve(FILE_PREFIX + sha256 + ".jar");
             if (Files.exists(target)) target = dir.resolve(FILE_PREFIX + sha256 + "-" + System.currentTimeMillis() + ".jar");
 
-            Stage0Log.info("downloading core %s", sha256);
             download(url, target, sha256);
+            Stage0Log.info("core: downloaded %s", target.getFileName());
             state.setProperty("sha256", sha256);
             state.setProperty("file", target.getFileName().toString());
             deleteOtherCores(dir, target);
@@ -133,9 +133,9 @@ final class CoreResolver {
         Path jar = dir.resolve(file);
         try {
             if (sha256.equalsIgnoreCase(sha256(jar))) return jar;
-            Stage0Log.warn("cached core %s changed, ignoring it", jar.getFileName());
+            Stage0Log.warn("core: cached %s changed, ignoring it", jar.getFileName());
         } catch (IOException e) {
-            Stage0Log.warn("cached core %s is missing or unreadable, ignoring it: %s", jar.getFileName(), e);
+            Stage0Log.warn("core: cached %s is missing or unreadable, ignoring it: %s", jar.getFileName(), e);
         }
         return null;
     }
@@ -235,11 +235,11 @@ final class CoreResolver {
                 try {
                     Files.deleteIfExists(jar);
                 } catch (IOException e) {
-                    Stage0Log.info("old core %s is still in use, leaving it for now", jar.getFileName());
+                    Stage0Log.info("core: old %s is still in use, leaving it for now", jar.getFileName());
                 }
             }
         } catch (IOException e) {
-            Stage0Log.warn("could not list old cores: %s", e);
+            Stage0Log.warn("core: could not list the old jars: %s", e);
         }
     }
 
@@ -249,7 +249,7 @@ final class CoreResolver {
         try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             properties.load(in);
         } catch (IOException | IllegalArgumentException e) {
-            Stage0Log.warn("ignoring unreadable %s: %s", file.getFileName(), e);
+            Stage0Log.warn("%s: unreadable, ignored: %s", file.getFileName(), e);
         }
         return properties;
     }
@@ -267,7 +267,7 @@ final class CoreResolver {
                 Files.deleteIfExists(tmp);
             }
         } catch (IOException e) {
-            Stage0Log.warn("could not save %s: %s", file.getFileName(), e);
+            Stage0Log.warn("%s: could not save: %s", file.getFileName(), e);
         }
     }
 

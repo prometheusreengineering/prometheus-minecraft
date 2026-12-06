@@ -45,10 +45,10 @@ final class LegacyLocator {
                 Enumeration<JarEntry> all = file.entries();
                 while (all.hasMoreElements()) add(all.nextElement(), jar);
             } catch (Throwable t) {
-                Stage0Log.warn("could not index %s for the class loader: %s", jar.getFileName(), t);
+                Stage0Log.warn("%s: could not index for the class loader: %s", jar.getFileName(), t);
             }
         }
-        Stage0Log.info("ModLauncher 4-8: serving %d packages and %d resources from %d jars", packages.size(), resources.size(), jars.size());
+        Stage0Log.info("modlauncher 4-8: serving %d packages and %d resources from %d jars", packages.size(), resources.size(), jars.size());
     }
 
     private void add(JarEntry entry, Path jar) {
@@ -110,11 +110,11 @@ final class LegacyLocator {
                 for (Object name : (Set<?>) value) {
                     //noinspection SuspiciousMethodCalls nothing suspicious here
                     if (result.remove(name))
-                        Stage0Log.warn("%s is already claimed by another ModLauncher service, skipping it", name);
+                        Stage0Log.warn("%s: already claimed by another ModLauncher service, skipped", name);
                 }
             }
         } catch (Throwable t) {
-            Stage0Log.info("could not read ModLauncher's %s, keeping all ours: %s", field, t);
+            Stage0Log.info("modlauncher's %s: unreadable, keeping all ours: %s", field, t);
         }
         return result;
     }

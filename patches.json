@@ -11,8 +11,18 @@
         "classPaths": [
             "gg.essential.loader.stage0.EssentialSetupPreLaunch",
             "gg.essential.loader.stage0.EssentialSetupTweaker",
-            "gg.essential.container.loader.stage0.EssentialTransformationService"
+            "gg.essential.container.loader.stage0.EssentialTransformationService",
+            "gg.essential.container.loader.stage0.EssentialModLocator"
         ],
         "repositoryName": "minecraft-essential"
+    },
+    {
+        "name": "Dawn Client",
+        "classPaths": [
+            "net.digitalingot.feather.FeatherMod",
+            "net.digitalingot.loader.Main",
+            "net.digitalingot.loader.chain.ChainEntrypoint"
+        ],
+        "repositoryName": "minecraft-dawn"
     }
 ]

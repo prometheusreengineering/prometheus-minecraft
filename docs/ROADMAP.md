@@ -95,42 +95,42 @@ static field.
 
 ### Phase 2: the loader split into stage 0 and the core. Done, not released.
 
-- Built and tested in game with today's patches, up to the changes of 2026-11-06. The README's Compatibility section
-  has the version table.
-- `patches.json` lists several target classes per patch (`classPaths`), so Essential is one entry instead of three.
+- `patches.json` lists several target classes per patch (`classPaths`), so Essential is one entry instead of four.
   Loaders from before stage 0 can't read this format, which is intended.
-- To release: launch this build in game, merge it, then publish a release with the stage 0 jar,
-  `prometheus-core.jar` and `prometheus-core.jar.sha256` attached.
+- To release: merge it, then publish a release with the stage 0 jar, `prometheus-core.jar` and
+  `prometheus-core.jar.sha256` attached.
 
-### Phase 3: the patches. Not started.
+### Phase 3: the patches. Done, in pull requests, not released.
 
-For each of [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
-[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential) and
-[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn):
+[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
+[minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar) and
+[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn) each:
 
-- **Use the lib:** delete the copied `OS`, `PathUtil` and `GsonUtil`, depend on minecraft-lib as `provided`, and log
-  through `Log.get("<project>")`. Essential keeps its own `GsonUtil` for Essential's types, which use Essential's
-  relocated Gson annotations.
-- **Remove the entry points:**
-  - Fabric `entrypoints`/`mixins`
-  - manifest `TweakClass`/`MixinConfigs`
-  - the mod entries in `mods.toml` and `neoforge.mods.toml`
-- **Add one `PrometheusPatch`**, registered in `META-INF/services`:
-  - Essential: `PrometheusEssential.initMixins`
-  - Lunar: `StaffMods.unlock` and the `FileUtils` setup
-  - Dawn: the body of its language adapter's static block
-- **Dawn:** bundle and rename jsonproxy and the Kotlin standard library in its jar (Gradle shadow) instead of Loom's
-  `include`, because jars the loader adds can't load bundled jars. Then add it to `patches.json`.
+- use minecraft-lib as `provided` (Essential keeps its own `GsonUtil`, for Essential's relocated Gson);
+- have no entry points or mod metadata. The manifest keeps `FMLModType: GAMELIBRARY` and `MixinConfigs`, which is
+  how FML without ModLauncher finds their mixin configs;
+- declare one `PrometheusPatch` in `META-INF/services`:
+  - Essential's and Lunar's only log: both start from their mixins;
+  - Dawn's does what its language adapter did.
 
-Still to check before or during this phase:
+Dawn bundles and relocates jsonproxy and Kotlin with Shadow, because the loader can't read Loom's nested jars.
 
-- **Dawn's timing:** stage 0 starts from a Fabric language adapter, as Dawn's own entry did. Is `DAWN_API_URL` still
-  set before Feather reads it?
-- **Mixins on ModLauncher 1.21+:** do patch mixins load through the core's registration, or through the patch's
-  `mods.toml` `[[mixins]]`? Patches may need to keep `[[mixins]]` (metadata only, no entry point).
-- **Calling `PrometheusPatch.init`:** at the right moment on each platform. On ModLauncher that's after the GAME layer
-  exists.
-- **A minimum core version per patch** (`minCore` in `patches.json`), once patches depend on newer lib API.
+**How the core calls `init`.** The core runs in stage 0's class loader, with its own copy of the lib, so it never
+calls a patch itself:
+
+1. It leaves the patches' `PrometheusPatch` classes in system properties.
+2. `PatchInit.runPending()` calls them from the game's class loader, where the patches' copy of the lib is.
+3. That happens from whichever of these runs first:
+   - **Directly**, where stage 0 passes `gameClassLoader` (contract 2): Fabric (Knot) and LaunchWrapper.
+   - **From the core's own mixin config**, whose plugin Mixin loads through the game's class loader: ModLauncher, and
+     FML without ModLauncher (which reads the config from the core jar's manifest).
+
+In the plugin, `init` runs inside Mixin's lock. A patch must not wait there for another thread that loads classes:
+minecraft-lib 1.1.0's logger did, and hung ModLauncher games at random.
+
+**Verified:** Essential's Verity passed all its checks through stage 0 on every Minecraft version and loader Essential
+ships for, on Linux and Windows. The README's Compatibility section has the table. Lunar and Dawn are left to check by
+hand.
 
 ## Verification
 
