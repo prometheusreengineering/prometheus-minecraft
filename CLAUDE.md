@@ -18,7 +18,8 @@ installed: prometheus-<version>-minecraft.jar   (stage0/, JDK only, rarely chang
    │  downloads + verifies the core from a fixed URL, or uses the cached one
    ▼
 GitHub release of this repo: prometheus-core.jar + .sha256   (core/ + minecraft-lib, unrenamed)
-   │  reads patches.json, keeps the patches whose target class is present
+   │  reads patches.json, keeps the patches whose target class is present (on a class loader, or in a jar
+   │  in the mods folder or beside stage 0: NeoForge runs stage 0 before it loads mods)
    │  downloads + verifies each, adds it to the class path, registers its mixin configs,
    │  then calls each patch's PrometheusPatch.init on the game's side (PatchInit)
    ▼

@@ -12,6 +12,7 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -157,6 +158,42 @@ class BootstrapTest {
         github.patchesJson = "null";
         Bootstrap.run(context());
         assertEquals(Collections.singletonList("prometheus-core-test.jar"), loaded());
+    }
+
+    @Test
+    void findsTargetsInTheModsFolder() throws IOException {
+        // NeoForge runs stage 0 while it's still finding mods: Dawn's client is only a jar there
+        github.patchesJson = "["
+                + "{\"name\":\"Mod\",\"classPaths\":[\"com.example.dawn.Client\"],\"repositoryName\":\"minecraft-present\"},"
+                + "{\"name\":\"Absent\",\"classPaths\":[\"com.example.Missing\"],\"repositoryName\":\"minecraft-absent\"}"
+                + "]";
+        Files.createDirectories(folder.resolve("mods"));
+        Files.write(folder.resolve("mods").resolve("broken.jar"), new byte[]{1, 2, 3});
+        TestSupport.jar(folder.resolve("mods").resolve("client.jar"), "com/example/dawn/Client.class");
+        release("minecraft-present", "present-1.jar", "present/A.class");
+        release("minecraft-absent", "absent-1.jar", "absent/A.class");
+
+        Bootstrap.run(context());
+
+        assertEquals(Arrays.asList("prometheus-core-test.jar", "present-1.jar"), loaded());
+    }
+
+    @Test
+    void findsTargetsInAJarList() throws IOException {
+        Path jar = TestSupport.jar(folder.resolve("client.jar"), "com/example/dawn/Client.class");
+        assertTrue(Bootstrap.isInJars("com.example.dawn.Client", Collections.singletonList(jar)));
+        assertFalse(Bootstrap.isInJars("com.example.dawn.Other", Collections.singletonList(jar)));
+        assertFalse(Bootstrap.isInJars("com.example.dawn.Client", Collections.singletonList(folder.resolve("missing.jar"))));
+    }
+
+    @Test
+    void stage0sFolderIsWhereItsCallbacksComeFrom() throws Exception {
+        // a class from a jar: its folder; from the JDK or a classes folder: none
+        Object fromJar = new org.opentest4j.AssertionFailedError();
+        Path jar = Paths.get(fromJar.getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
+        assertEquals(jar.toAbsolutePath().getParent(), Bootstrap.stage0Folder(fromJar));
+        assertNull(Bootstrap.stage0Folder(new Object()));
+        assertNull(Bootstrap.stage0Folder((Runnable) () -> { }));
     }
 
     @Test

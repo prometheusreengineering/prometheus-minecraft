@@ -15,11 +15,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -34,7 +38,7 @@ import java.util.zip.ZipEntry;
  * {@code Stage0.CONTRACT} for the keys).
  * <br>
  * Puts its own jar (and so minecraft-lib) on the game's class path for the patches, then does what the loader always
- * did: read patches.json, keep the patches whose target class is present, fetch each one's latest release, add it to
+ * did: read patches.json, keep the patches whose target class is present (or in a mod's jar), fetch each one's latest release, add it to
  * the game's class path and register its mixin configs. Then each patch's {@code PrometheusPatch} is initialized on
  * the game's side ({@link PatchInit}). Runs inside stage 0's child-first class loader.
  */
@@ -84,9 +88,10 @@ public final class Bootstrap {
 
         List<Patch> applicable = new ArrayList<>();
         Set<String> repositories = new HashSet<>();
+        List<Path> modJars = modJars();
         for (Patch patch : patches()) {
             // one jar per repo, even if two entries point at it
-            if (isTargetPresent(patch) && repositories.add(patch.repositoryName)) applicable.add(patch);
+            if (isTargetPresent(patch, modJars) && repositories.add(patch.repositoryName)) applicable.add(patch);
         }
         log.info("patches: %d applicable: %s", applicable.size(), names(applicable));
 
@@ -231,11 +236,61 @@ public final class Bootstrap {
     }
 
     /**
-     * Any of the patch's classes: its target usually has a different entry class on each platform.
+     * Any of the patch's classes: its target usually has a different entry class on each platform. On a class loader,
+     * or in one of the mods' jars.
      */
-    private static boolean isTargetPresent(@NotNull Patch patch) {
+    private static boolean isTargetPresent(@NotNull Patch patch, @NotNull List<Path> modJars) {
         for (String className : patch.classes()) {
-            if (className != null && isClassPresent(className)) return true;
+            if (className != null && (isClassPresent(className) || isInJars(className, modJars))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The jars in the game's mods folder and in the folder stage 0 was loaded from. NeoForge runs stage 0 while it's
+     * still finding mods, so a mod's classes aren't on any class loader yet; and launchers can keep mods out of the
+     * game's mods folder (Dawn's keeps its client, and Prometheus, in a folder of the profile's).
+     */
+    private @NotNull List<Path> modJars() {
+        Set<Path> folders = new LinkedHashSet<>();
+        Object gameDir = context.get("gameDir");
+        if (gameDir instanceof Path) folders.add(((Path) gameDir).resolve("mods"));
+        Path stage0 = stage0Folder(addToClasspath);
+        if (stage0 != null) folders.add(stage0);
+        List<Path> jars = new ArrayList<>();
+        for (Path folder : folders) {
+            if (!Files.isDirectory(folder)) continue;
+            try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.jar")) {
+                for (Path jar : files) jars.add(jar);
+            } catch (IOException e) {
+                log.warn("mods: can't list %s: %s", folder, e.toString());
+            }
+        }
+        return jars;
+    }
+
+    /**
+     * The folder of stage 0's jar: where the class of one of its callbacks comes from. Null when it isn't a jar.
+     */
+    static @Nullable Path stage0Folder(@NotNull Object callback) {
+        try {
+            CodeSource source = callback.getClass().getProtectionDomain().getCodeSource();
+            if (source == null || source.getLocation() == null) return null;
+            Path location = Paths.get(source.getLocation().toURI());
+            return Files.isRegularFile(location) ? location.toAbsolutePath().getParent() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static boolean isInJars(@NotNull String className, @NotNull List<Path> jars) {
+        String entry = className.replace('.', '/') + ".class";
+        for (Path jar : jars) {
+            try (JarFile file = new JarFile(jar.toFile())) {
+                if (file.getEntry(entry) != null) return true;
+            } catch (IOException e) {
+                // not a jar we can read
+            }
         }
         return false;
     }
