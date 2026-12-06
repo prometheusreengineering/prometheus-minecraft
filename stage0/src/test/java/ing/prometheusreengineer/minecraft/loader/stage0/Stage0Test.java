@@ -59,7 +59,7 @@ class Stage0Test {
 
         Map<?, ?> context = (Map<?, ?>) System.getProperties().get("test.bootstrap.context");
         assertEquals(Stage0.CONTRACT, context.get("contract"));
-        assertEquals("2.0.0-minecraft", context.get("stage0Version"));
+        assertEquals("2.0.1-minecraft", context.get("stage0Version"));
         assertEquals("fabric", context.get("platform"));
         assertEquals(Paths.get("game"), context.get("gameDir"));
         assertEquals(core, context.get("coreJar"));
@@ -102,7 +102,7 @@ class Stage0Test {
 
     @Test
     void version() {
-        assertEquals("2.0.0-minecraft", Stage0.version());
+        assertEquals("2.0.1-minecraft", Stage0.version());
         assertEquals("unknown", Stage0.version(null));
         assertEquals("unknown", Stage0.version(new ByteArrayInputStream("other=1".getBytes(StandardCharsets.UTF_8))));
         assertEquals("unknown", Stage0.version(new InputStream() {
