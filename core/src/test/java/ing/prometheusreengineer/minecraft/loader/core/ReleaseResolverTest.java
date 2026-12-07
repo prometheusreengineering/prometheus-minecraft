@@ -28,6 +28,7 @@ class ReleaseResolverTest {
         TestSupport.reset(folder);
         github = new FakeGitHub();
         System.setProperty("prometheus.github.api", github.api());
+        System.setProperty("prometheus.github.web", github.api());
     }
 
     @AfterEach
@@ -73,10 +74,54 @@ class ReleaseResolverTest {
     }
 
     @Test
-    void noGithubCallWithinTheInterval() {
+    void laterLaunchesOnlyAskForTheTag() {
         Path jar = firstLaunch();
+        assertEquals(0, github.webCalls.get(), "nothing cached: straight to the API");
+        assertEquals(jar, ReleaseResolver.resolve(REPO));
         assertEquals(jar, ReleaseResolver.resolve(REPO));
         assertEquals(1, github.releaseCalls.get());
+        assertEquals(2, github.webCalls.get());
+    }
+
+    @Test
+    void aNewTagIsPickedUpOnTheNextLaunch() {
+        Path old = firstLaunch();
+        github.release(REPO, "v2", "minecraft-test-2.jar", PATCH_2, "sha256:" + Hashing.sha256(PATCH_2));
+        assertEquals(cache().resolve("minecraft-test-2.jar"), ReleaseResolver.resolve(REPO));
+        assertEquals(2, github.releaseCalls.get());
+        assertFalse(Files.exists(old));
+
+        assertEquals(cache().resolve("minecraft-test-2.jar"), ReleaseResolver.resolve(REPO));
+        assertEquals(2, github.releaseCalls.get(), "the API only for the new tag");
+    }
+
+    @Test
+    void tagsAreDecoded() throws IOException {
+        github.release(REPO, "v1+build/x", "minecraft-test-1.jar", PATCH_1, null);
+        github.webLocation = github.api() + "/prometheusreengineering/" + REPO + "/releases/tag/v1%2Bbuild";
+        assertEquals("v1+build", ReleaseResolver.latestTag(REPO));
+        github.webLocation = github.api() + "/prometheusreengineering/" + REPO + "/releases/tag/v1+build";
+        assertEquals("v1+build", ReleaseResolver.latestTag(REPO));
+    }
+
+    @Test
+    void aBrokenRedirectKeepsTheCacheUntilTheInterval() {
+        Path jar = firstLaunch();
+        github.release(REPO, "v2", "minecraft-test-2.jar", PATCH_2, "sha256:" + Hashing.sha256(PATCH_2));
+        for (String location : new String[]{github.api() + "/prometheusreengineering/" + REPO + "/releases",
+                github.api() + "/releases/tag/", github.api() + "/releases/tag/v2/extra"}) {
+            github.webLocation = location;
+            assertEquals(jar, ReleaseResolver.resolve(REPO), location);
+        }
+        github.webLocation = null;
+        github.webStatus = 503;
+        assertEquals(jar, ReleaseResolver.resolve(REPO));
+        github.webStatus = 200;
+        assertEquals(jar, ReleaseResolver.resolve(REPO), "a 200 isn't a redirect");
+        assertEquals(1, github.releaseCalls.get());
+
+        due();
+        assertEquals(cache().resolve("minecraft-test-2.jar"), ReleaseResolver.resolve(REPO), "the API once due");
     }
 
     @Test

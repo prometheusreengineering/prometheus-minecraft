@@ -39,6 +39,7 @@ class BootstrapTest {
         TestSupport.reset(folder);
         github = new FakeGitHub();
         System.setProperty("prometheus.github.api", github.api());
+        System.setProperty("prometheus.github.web", github.api());
         System.setProperty("prometheus.patches.url", github.api() + "/patches.json");
         coreJar = TestSupport.jar(folder.resolve("prometheus-core-test.jar"), "ing/prometheusreengineer/minecraft/loader/core/Bootstrap.class");
     }
