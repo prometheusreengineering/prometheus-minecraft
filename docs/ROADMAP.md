@@ -42,7 +42,9 @@ GitHub releases of each patch: lunar, essential, dawn
   version matrix, a second download host, and a new stage 0 for every lib major version.
 - **Downloads are safe.**
   - Patches are checked against the SHA-256 GitHub publishes for the release asset, and the core against its `.sha256`.
-  - Each is checked at most once per `update.interval` (the unauthenticated API allows 60 calls an hour).
+  - Both are checked every launch: the core's `.sha256`, and each patch's latest tag through github.com's
+    `releases/latest` redirect. Neither is the REST API (60 calls an hour unauthenticated), which a patch calls only
+    for a new tag and once per `update.interval`.
   - Offline launches use the last verified cache.
   - A jar that another running game may have open is never overwritten.
 
@@ -146,4 +148,4 @@ hand.
   - Offline after one online launch: patches load from the cache.
   - Offline on a fresh install: a clear log line, and the game still starts.
   - A corrupted cached jar: it's detected and downloaded again.
-  - Two launches within the update interval: the second makes no GitHub calls.
+  - Two launches within the update interval: the second makes no API calls, only the tag and hash checks.

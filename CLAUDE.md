@@ -119,9 +119,11 @@ GitHub release of each patch repo: the patch jar
   or remove `Bootstrap.run(Map)`.
 - **Never crash the game.** Every hook and `Bootstrap.run` catch everything. The worst case is no patches this launch,
   with a log line saying why.
-- **Respect GitHub's rate limit.** The unauthenticated API allows 60 calls an hour per IP. Every patch uses it, and
-  checks at most once per `update.interval` (default 60 minutes). The core's fixed URLs aren't the API, but keep the
-  same interval. Don't add calls that run on every launch.
+- **Respect GitHub's rate limit.** The unauthenticated API allows 60 calls an hour per IP. Updates are still checked
+  every launch, without it: stage 0 reads the core's `.sha256`, and each patch asks `github.com/<owner>/<repo>/releases/latest`
+  for its tag (the redirect to `/releases/tag/<tag>`, not followed). A patch calls the API only when that tag isn't
+  the cached one, and once per `update.interval` (default 60 minutes). Every-launch checks wait `update.timeout`
+  (default 5 s) at most, then use the cache. Never call the API every launch.
 - **Verify before loading.** A downloaded patch is checked against the asset's `digest` (`sha256:<hex>`) and the core
   against its `.sha256`, and every cached jar against the hash stored when it was downloaded. A core without a hash is
   refused. These catch damaged downloads, not a compromised release: the hash comes from the same place as the jar.
@@ -141,12 +143,14 @@ GitHub release of each patch repo: the patch jar
 | Key | Default | |
 |---|---|---|
 | `offline` | `false` | Never contact GitHub, use the cache |
-| `update.interval` | `60` | Minutes between update checks |
+| `update.interval` | `60` | Minutes between the patches' release API calls when their tag hasn't changed |
+| `update.timeout` | `5000` | Milliseconds the every-launch checks wait before using the cache |
 | `core.path` | | Use this core jar instead of downloading one |
 | `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.minecraft-lunar.path` |
 | `core.url` | `.../releases/latest/download/prometheus-core.jar` | Where the core is downloaded from, with its `.sha256` next to it |
 | `patches.url` | raw `patches.json` on `main` | Where the core reads the patch list |
 | `github.api` | `https://api.github.com` | Another API host for the patches (tests, a mirror) |
+| `github.web` | `https://github.com` | Another web host for the patches' tag check (tests, a mirror) |
 | `http.timeout` | `10000` | Milliseconds |
 | `debug` | `false` | Debug lines in the logs |
 | `folder` | | Another prometheus folder |
