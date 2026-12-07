@@ -22,6 +22,8 @@ public final class FakeGitHub implements AutoCloseable {
     public final AtomicInteger jarCalls = new AtomicInteger();
     public volatile int status = 200;
     public volatile String hash = "";
+    /** Milliseconds the hash takes to start arriving. */
+    public volatile long hashDelay;
     public volatile byte[] jar = new byte[0];
     /**
      * How the jar is sent: {@code whole}, {@code chunked} (no length) or {@code truncated}.
@@ -39,6 +41,13 @@ public final class FakeGitHub implements AutoCloseable {
             redirectTo(exchange, "/asset/jar");
         });
         server.createContext("/asset/hash", exchange -> {
+            if (hashDelay > 0) {
+                try {
+                    Thread.sleep(hashDelay);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (status != 200) refuse(exchange);
             else send(exchange, hash.getBytes(StandardCharsets.UTF_8), false);
         });

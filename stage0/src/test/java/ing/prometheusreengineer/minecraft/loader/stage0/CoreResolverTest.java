@@ -63,10 +63,6 @@ class CoreResolverTest {
         return core;
     }
 
-    private void due() {
-        System.setProperty("prometheus.update.interval", "0");
-    }
-
     @Test
     void corePathWins() throws IOException {
         Path jar = TestSupport.jar(folder.resolve("dev.jar"), "a.txt");
@@ -95,16 +91,32 @@ class CoreResolverTest {
     }
 
     @Test
-    void noGithubCallWithinTheInterval() throws IOException {
-        Path core = firstLaunch();
-        assertEquals(core, CoreResolver.resolve());
-        assertEquals(1, github.hashCalls.get());
+    void aNewReleaseIsPickedUpOnTheNextLaunch() throws IOException {
+        firstLaunch();
+        github.release(CORE_2, sha256(CORE_2));
+        assertEquals(expected(CORE_2), CoreResolver.resolve());
     }
 
     @Test
-    void dueButUpToDateOnlyReadsTheHash() throws IOException {
+    void aSlowHashKeepsTheCache() throws IOException {
         Path core = firstLaunch();
-        due();
+        System.setProperty("prometheus.update.timeout", "200");
+        github.hashDelay = 2_000;
+        long start = System.nanoTime();
+        assertEquals(core, CoreResolver.resolve());
+        assertTrue(System.nanoTime() - start < 1_500_000_000L, "gave up after update.timeout");
+    }
+
+    @Test
+    void withoutACacheTheHashGetsTheFullTimeout() throws IOException {
+        System.setProperty("prometheus.update.timeout", "200");
+        github.hashDelay = 500;
+        assertEquals(expected(CORE_1), firstLaunch());
+    }
+
+    @Test
+    void everyLaunchOnlyReadsTheHash() throws IOException {
+        Path core = firstLaunch();
         assertEquals(core, CoreResolver.resolve());
         assertEquals(2, github.hashCalls.get());
         assertEquals(1, github.jarCalls.get(), "the jar isn't downloaded again");
@@ -113,7 +125,6 @@ class CoreResolverTest {
     @Test
     void aNewReleaseReplacesTheOldCore() throws IOException {
         Path old = firstLaunch();
-        due();
         github.release(CORE_2, sha256(CORE_2));
         assertEquals(expected(CORE_2), CoreResolver.resolve());
         assertFalse(Files.exists(old), "old core deleted");
@@ -122,7 +133,6 @@ class CoreResolverTest {
     @Test
     void aWrongHashKeepsTheCache() throws IOException {
         Path core = firstLaunch();
-        due();
         github.release(CORE_2, sha256("something else".getBytes(StandardCharsets.UTF_8)));
         assertEquals(core, CoreResolver.resolve());
         assertEquals(1, Files.list(cache()).filter(file -> file.toString().endsWith(".jar")).count());
@@ -164,7 +174,6 @@ class CoreResolverTest {
         System.clearProperty("prometheus.offline");
         Path core = firstLaunch();
         System.setProperty("prometheus.offline", "true");
-        due();
         assertEquals(core, CoreResolver.resolve());
         assertEquals(1, github.hashCalls.get());
     }
@@ -176,7 +185,6 @@ class CoreResolverTest {
 
         github.status = 200;
         Path core = firstLaunch();
-        due();
         github.status = 503;
         assertEquals(core, CoreResolver.resolve());
     }

@@ -20,7 +20,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Finds the core jar: {@code prometheus-core.jar} of this repo's latest GitHub release, cached in
@@ -28,13 +27,14 @@ import java.util.concurrent.TimeUnit;
  * <ul>
  *     <li>Two fixed URLs and no JSON: GitHub redirects {@code releases/latest/download/<asset>} to the latest release's
  *     asset. That isn't the REST API, so it doesn't use up the patches' 60 calls an hour.</li>
- *     <li>{@code prometheus-core.jar.sha256} says which core is the latest, and is read at most once per
- *     {@code update.interval} minutes (default 60). The jar is only downloaded when that hash changes.</li>
+ *     <li>{@code prometheus-core.jar.sha256} says which core is the latest, and is read every launch. The jar is only
+ *     downloaded when that hash changes. With a cached core to fall back on, the hash gets {@code update.timeout} ms
+ *     (default 5000), so a slow network delays the launch by that much at most.</li>
  *     <li>Every download is checked against that hash, and the cached jar against the hash stored when it was
  *     downloaded.</li>
  *     <li>Offline, or if GitHub fails, the last verified jar is used. Without one, Prometheus is off this launch.</li>
  * </ul>
- * Settings: {@code core.path} (use this jar, for development), {@code offline}, {@code update.interval},
+ * Settings: {@code core.path} (use this jar, for development), {@code offline}, {@code update.timeout} (ms),
  * {@code core.url} (another jar, with its {@code .sha256} next to it), {@code http.timeout} (ms).
  */
 final class CoreResolver {
@@ -64,13 +64,9 @@ final class CoreResolver {
         Properties state = load(stateFile);
         Path cached = verifiedCache(dir, state);
 
-        long checkedAt = parseLong(state.getProperty("checkedAt"));
-        long interval = TimeUnit.MINUTES.toMillis(Settings.getLong("update.interval", 60));
-        boolean due = System.currentTimeMillis() - checkedAt >= interval;
-
         if (Settings.getBoolean("offline", false)) {
             Stage0Log.info("core: offline, not checking for updates");
-        } else if (cached == null || due) {
+        } else {
             try {
                 return update(dir, stateFile, state, cached);
             } catch (Throwable t) {
@@ -88,7 +84,8 @@ final class CoreResolver {
 
     private static Path update(Path dir, Path stateFile, Properties state, Path cached) throws IOException {
         String url = Settings.get("core.url", CORE_URL);
-        String sha256 = parseSha256(new String(get(url + ".sha256"), StandardCharsets.UTF_8));
+        int timeout = (int) Settings.getLong(cached != null ? "update.timeout" : "http.timeout", cached != null ? 5_000 : 10_000);
+        String sha256 = parseSha256(new String(get(url + ".sha256", timeout), StandardCharsets.UTF_8));
 
         Path result;
         if (cached != null && sha256.equals(state.getProperty("sha256"))) {
@@ -142,9 +139,8 @@ final class CoreResolver {
 
     // ---- http -----------------------------------------------------------------------------------------------------
 
-    private static HttpURLConnection open(String url) throws IOException {
+    private static HttpURLConnection open(String url, int timeout) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        int timeout = (int) Settings.getLong("http.timeout", 10_000);
         connection.setConnectTimeout(timeout);
         connection.setReadTimeout(timeout);
         connection.setInstanceFollowRedirects(true);
@@ -157,8 +153,8 @@ final class CoreResolver {
         return connection;
     }
 
-    private static byte[] get(String url) throws IOException {
-        HttpURLConnection connection = open(url);
+    private static byte[] get(String url, int timeout) throws IOException {
+        HttpURLConnection connection = open(url, timeout);
         try (InputStream in = connection.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             copy(in, out, null);
@@ -175,7 +171,7 @@ final class CoreResolver {
     private static void download(String url, Path target, String expected) throws IOException {
         Files.createDirectories(target.getParent());
         Path tmp = Files.createTempFile(target.getParent(), target.getFileName().toString() + ".", ".tmp");
-        HttpURLConnection connection = open(url);
+        HttpURLConnection connection = open(url, (int) Settings.getLong("http.timeout", 10_000));
         try {
             MessageDigest sha256 = digest("SHA-256");
             long length = connection.getContentLengthLong();
@@ -296,13 +292,5 @@ final class CoreResolver {
             out[i * 2 + 1] = digits[bytes[i] & 0xF];
         }
         return new String(out);
-    }
-
-    private static long parseLong(String value) {
-        try {
-            return value == null ? 0 : Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 }
