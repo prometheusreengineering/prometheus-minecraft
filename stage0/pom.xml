@@ -7,12 +7,12 @@
     <parent>
         <groupId>ing.prometheusreengineer.minecraft</groupId>
         <artifactId>prometheus-parent</artifactId>
-        <version>2.0.1</version>
+        <version>2.0.2</version>
     </parent>
 
     <!-- the jar users install: prometheus-<version>-minecraft.jar, as before stage 0 -->
     <artifactId>prometheus</artifactId>
-    <version>2.0.1-minecraft</version>
+    <version>2.0.2-minecraft</version>
     <description>The Prometheus' loader for Minecraft.</description>
 
     <properties>
@@ -75,7 +75,7 @@
         <dependency>
             <groupId>ing.prometheusreengineer.minecraft</groupId>
             <artifactId>prometheus-stage0-legacy</artifactId>
-            <version>2.0.1</version>
+            <version>2.0.2</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
