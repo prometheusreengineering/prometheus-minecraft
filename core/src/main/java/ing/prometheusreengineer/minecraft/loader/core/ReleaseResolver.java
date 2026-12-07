@@ -16,6 +16,9 @@ import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringWriter;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -30,17 +33,23 @@ import java.util.concurrent.TimeUnit;
  * A patch jar: the first {@code .jar} asset of a repo's latest GitHub release, cached in
  * {@code <prometheus folder>/cache/patches/<repo>/}. Works like stage 0's CoreResolver:
  * <ul>
- *     <li>GitHub is asked at most once per {@code update.interval} minutes (default 60).</li>
+ *     <li>Every launch asks {@code github.com/<owner>/<repo>/releases/latest} which tag is the latest: it redirects to
+ *     {@code /releases/tag/<tag>}, and isn't the REST API, so it doesn't use up its 60 calls an hour. Within
+ *     {@code update.timeout} ms (default 5000), so a slow network delays the launch by that much at most.</li>
+ *     <li>The API is asked for the release only when that tag isn't the cached one, and also once per
+ *     {@code update.interval} minutes (default 60), which catches an asset replaced under the same tag and keeps
+ *     patches updating if the redirect ever stops working.</li>
  *     <li>Downloads are checked against the asset's published SHA-256 ({@code digest}), and cached jars against the
  *     hash stored when they were downloaded.</li>
  *     <li>Offline, or if GitHub fails, the last verified jar is used.</li>
  * </ul>
  * {@code -Dprometheus.patch.<repo>.path} loads a local jar instead, for development. {@code github.api} points at
- * another API host (tests, a mirror).
+ * another API host and {@code github.web} another web host (tests, a mirror).
  */
 final class ReleaseResolver {
     private static final Log log = Log.get("loader", "releases");
     private static final Gson GSON = new Gson();
+    private static final String USER_AGENT = "Prometheus-Minecraft (+https://github.com/prometheusreengineering)";
     private static final Map<String, String> HEADERS = Collections.singletonMap("Accept", "application/vnd.github+json");
 
     private ReleaseResolver() {}
@@ -71,9 +80,13 @@ final class ReleaseResolver {
 
         if (Settings.getBoolean("offline", false)) {
             log.info("%s: offline, not checking for updates", repository);
-        } else if (cached == null || due) {
+        } else {
             try {
-                return update(repository, dir, stateFile, state, cached);
+                String latest = cached == null || due ? null : latestTag(repository);
+                if (latest == null || !latest.equals(state.getProperty("tag")))
+                    return update(repository, dir, stateFile, state, cached);
+                log.info("%s: %s (%s) is up to date", repository, cached.getFileName(), latest);
+                return cached;
             } catch (Throwable t) {
                 log.warn("%s: could not check for updates: %s", repository, t.toString()); // expected offline, one line
             }
@@ -121,6 +134,35 @@ final class ReleaseResolver {
         save(stateFile, state);
         return result;
     }
+
+    /**
+     * The latest release's tag, from where {@code releases/latest} redirects to, without following it.
+     */
+    static @NotNull String latestTag(@NotNull String repository) throws IOException {
+        String web = Settings.get("github.web", "https://github.com");
+        String url = web + "/prometheusreengineering/" + repository + "/releases/latest";
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            int timeout = Settings.getInt("update.timeout", 5000);
+            connection.setConnectTimeout(timeout);
+            connection.setReadTimeout(timeout);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod("HEAD");
+            connection.setRequestProperty("User-Agent", USER_AGENT);
+            int status = connection.getResponseCode();
+            String location = connection.getHeaderField("Location");
+            if (status / 100 != 3 || location == null) throw new IOException("HTTP " + status + " from " + url);
+            int tag = location.indexOf(TAG_PATH);
+            if (tag < 0) throw new IOException(url + " redirects to " + location + ", not to a release");
+            String encoded = location.substring(tag + TAG_PATH.length());
+            if (encoded.isEmpty() || encoded.contains("/")) throw new IOException("no tag in " + location);
+            return URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8");
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static final String TAG_PATH = "/releases/tag/";
 
     /**
      * The first .jar asset, as the loader always took (it used to take assets[0]).

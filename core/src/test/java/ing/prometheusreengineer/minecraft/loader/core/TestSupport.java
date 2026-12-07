@@ -17,6 +17,7 @@ final class TestSupport {
 
     private static final String[] PROPERTIES = {
             "prometheus.folder", "prometheus.offline", "prometheus.update.interval", "prometheus.github.api",
+            "prometheus.github.web", "prometheus.update.timeout",
             "prometheus.patches.url", "prometheus.patch.minecraft-test.path",
             PatchInit.PENDING, PatchInit.PLATFORM, PatchInit.CORE_VERSION,
     };

@@ -56,7 +56,8 @@ Settings, as `-Dprometheus.<key>=<value>` or `PROMETHEUS_<KEY>`:
 | Key | Default | |
 |---|---|---|
 | `offline` | `false` | Never contact GitHub, use the cache |
-| `update.interval` | `60` | Minutes between update checks |
+| `update.interval` | `60` | Minutes between the patches' release API calls when their tag hasn't changed |
+| `update.timeout` | `5000` | Milliseconds the every-launch checks wait before using the cache |
 | `core.path` | | Use this core jar instead of downloading one (development) |
 | `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.minecraft-lunar.path` (development) |
 | `debug` | `false` | Debug lines in the logs |
