@@ -258,13 +258,27 @@ public final class Bootstrap {
         Path stage0 = stage0Folder(addToClasspath);
         if (stage0 != null) folders.add(stage0);
         List<Path> jars = new ArrayList<>();
-        for (Path folder : folders) {
-            if (!Files.isDirectory(folder)) continue;
-            try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.jar")) {
-                for (Path jar : files) jars.add(jar);
-            } catch (IOException e) {
-                log.warn("mods: can't list %s: %s", folder, e.toString());
-            }
+        for (Path folder : folders) jars.addAll(jarsIn(folder, Files::newDirectoryStream));
+        return jars;
+    }
+
+    /**
+     * {@link Files#newDirectoryStream(Path, String)}, swappable so tests can reach a folder that can't be listed.
+     */
+    interface Lister {
+        @NotNull DirectoryStream<Path> list(@NotNull Path folder, @NotNull String glob) throws IOException;
+    }
+
+    /**
+     * The jars in {@code folder}; none when it isn't a folder or can't be listed.
+     */
+    static @NotNull List<Path> jarsIn(@NotNull Path folder, @NotNull Lister lister) {
+        List<Path> jars = new ArrayList<>();
+        if (!Files.isDirectory(folder)) return jars;
+        try (DirectoryStream<Path> files = lister.list(folder, "*.jar")) {
+            for (Path jar : files) jars.add(jar);
+        } catch (IOException e) {
+            log.warn("mods: can't list %s: %s", folder, e.toString());
         }
         return jars;
     }

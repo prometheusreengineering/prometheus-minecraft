@@ -180,6 +180,35 @@ class BootstrapTest {
     }
 
     @Test
+    void findsTargetsBesideStage0() throws Exception {
+        // Dawn's launcher keeps its client, and Prometheus, in a folder of the profile's, not in the mods folder
+        github.patchesJson = "[{\"name\":\"Mod\",\"classPaths\":[\"com.example.dawn.Client\"],\"repositoryName\":\"minecraft-present\"}]";
+        Path beside = Files.createDirectories(folder.resolve("launcher"));
+        TestSupport.jar(beside.resolve("client.jar"), "com/example/dawn/Client.class");
+        Path stage0 = TestSupport.jar(beside.resolve("prometheus-minecraft.jar"), "a/A.class");
+        release("minecraft-present", "present-1.jar", "present/A.class");
+        Object callback = JarCallback.from(stage0.toUri().toURL());
+        Map<String, Object> context = context();
+        context.remove("gameDir");
+        context.put("addToClasspath", callback);
+
+        Bootstrap.run(context);
+
+        List<String> names = new ArrayList<>();
+        for (Path jar : JarCallback.added(callback)) names.add(jar.getFileName().toString());
+        assertEquals(Arrays.asList("prometheus-core-test.jar", "present-1.jar"), names);
+    }
+
+    @Test
+    void aFolderThatCantBeListedHasNoJars() throws IOException {
+        Files.createDirectories(folder.resolve("mods"));
+        assertEquals(Collections.emptyList(), Bootstrap.jarsIn(folder.resolve("mods"), (dir, glob) -> {
+            throw new IOException("access denied");
+        }));
+        assertEquals(Collections.emptyList(), Bootstrap.jarsIn(folder.resolve("missing"), Files::newDirectoryStream));
+    }
+
+    @Test
     void findsTargetsInAJarList() throws IOException {
         Path jar = TestSupport.jar(folder.resolve("client.jar"), "com/example/dawn/Client.class");
         assertTrue(Bootstrap.isInJars("com.example.dawn.Client", Collections.singletonList(jar)));
@@ -195,6 +224,9 @@ class BootstrapTest {
         assertEquals(jar.toAbsolutePath().getParent(), Bootstrap.stage0Folder(fromJar));
         assertNull(Bootstrap.stage0Folder(new Object()));
         assertNull(Bootstrap.stage0Folder((Runnable) () -> { }));
+        // a code source without a location, or somewhere that isn't a file
+        assertNull(Bootstrap.stage0Folder(JarCallback.from(null)));
+        assertNull(Bootstrap.stage0Folder(JarCallback.from(new URL("http://127.0.0.1/prometheus-minecraft.jar"))));
     }
 
     @Test

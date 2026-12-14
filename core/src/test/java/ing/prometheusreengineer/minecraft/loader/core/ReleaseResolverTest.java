@@ -116,6 +116,8 @@ class ReleaseResolverTest {
         github.webLocation = null;
         github.webStatus = 503;
         assertEquals(jar, ReleaseResolver.resolve(REPO));
+        github.webStatus = 304;
+        assertEquals(jar, ReleaseResolver.resolve(REPO), "a redirect without a Location");
         github.webStatus = 200;
         assertEquals(jar, ReleaseResolver.resolve(REPO), "a 200 isn't a redirect");
         assertEquals(1, github.releaseCalls.get());
