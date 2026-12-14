@@ -1,0 +1,14 @@
+{
+  "name": "prometheus-loader-unsupported",
+  "description": "Forge 1.14.4: ModLauncher 2 can't put a patch in the game's class loader, so the loader loads none there (README, Not covered). Only stage 0 is installed and nothing reports through verity-api, so the game passes if it runs smokeSec seconds without crashing: the loader must never break a game it can't patch. .github/scripts/verity_profile.sh points it at CI's fake GitHub, as for verity.json.",
+  "targets": [
+    { "minecraft": "1.14.4", "loader": "forge" }
+  ],
+  "mods": [
+    { "path": "loader/prometheus-*-minecraft.jar", "match": "always" }
+  ],
+  "jvm": { "memoryMb": 2048, "args": ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"] },
+  "display": { "mode": "headless" },
+  "run": { "assets": "none" },
+  "test": { "smokeSec": 120, "startupTimeoutSec": 900, "timeoutSec": 1200 }
+}

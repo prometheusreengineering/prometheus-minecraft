@@ -1,0 +1,425 @@
+name: Verity
+
+# Unit tests on Linux and Windows, then every release version of Forge, NeoForge and Fabric the loader hooks into,
+# started headless with Verity, as a player's game: only stage 0 installed. A fake GitHub on loopback
+# (.github/scripts/fake_github.py) serves the core built from this commit at its fixed URL, and the probe (probe/) as the
+# only patch, so stage 0 and the core take their real download, verify and cache paths. The probe checks from inside
+# each game what the loader did (ProbeChecks). Forge 1.14.4, where no patch can load, must still start (Unsupported).
+#
+# No account, token or secret anywhere, so pull requests, forks included, run it as is. Every game runs with the JaCoCo
+# agent; the coverage job merges it with the unit tests. Results reach the pull request through pr-report.yml, which
+# posts the Tests, Games and Coverage check runs from this run's artifacts: this workflow itself only reads.
+
+on:
+  push:
+    branches: [main]
+    # The same list in minecraft-lunar, minecraft-essential, minecraft-dawn and prometheus-minecraft.
+    paths-ignore: &unaffected
+      # Nothing the build or the game run reads: docs, git and GitHub settings, and local development setup (IntelliJ,
+      # Nix, direnv). Not .gitattributes, which changes the checkout's line endings.
+      - "**.md"
+      - LICENSE
+      - "**/.gitignore"
+      - .github/ISSUE_TEMPLATE/**
+      - .idea/**
+      - .run/**
+      - flake.nix
+      - flake.lock
+      - .envrc
+  pull_request:
+    paths-ignore: *unaffected
+  # New Minecraft, Forge, NeoForge and Fabric releases can break the loader with no change here: test them daily.
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its run in progress: the new head holds everything the old one did, and only the
+# head's result counts. Other refs (main, its scheduled runs) queue instead, so each one finishes.
+concurrency:
+  group: verity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The JaCoCo the pom's unit tests use, for the games' agent and the coverage report.
+  JACOCO: "0.8.14"
+  # What the source roots are, for the coverage reports: stage0-legacy first, since its LegacyBase is the one the
+  # stage 0 jar ships (stage0's is a stub for compiling).
+  SOURCES: stage0-legacy/src/main/java,stage0/src/main/java,core/src/main/java
+
+jobs:
+  # A merge to main usually holds exactly the code its pull request's run just tested: then this run skips, and every
+  # job after it with it. It runs whenever the code differs (main moved on since), and always on pull requests,
+  # schedules and manual runs. The same job is in minecraft-lunar, minecraft-essential and minecraft-dawn.
+  duplicates:
+    name: Skip a tested merge
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.should_skip }}
+    steps:
+      - id: check
+        uses: fkirc/skip-duplicate-actions@b974a9395958c231af965b70070979a577efa578 # v5.3.2
+        with:
+          skip_after_successful_duplicate: "true"
+          concurrent_skipping: never
+          do_not_skip: '["pull_request", "workflow_dispatch", "schedule", "release"]'
+
+  build:
+    name: Build
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # verify: the unit tests and each module's coverage minimum
+      - name: Build and unit test
+        run: mvn -B verify
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-linux
+          path: |
+            */target/surefire-reports/TEST-*.xml
+            */target/jacoco.exec
+          if-no-files-found: warn
+      # The games' agent, and the CLI that makes the coverage report.
+      # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
+      - uses: actions/cache@v4
+        id: jacoco
+        with:
+          path: jacoco/
+          key: jacoco-${{ env.JACOCO }}
+      - name: Fetch JaCoCo
+        if: steps.jacoco.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p jacoco
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o jacoco/jacocoagent.jar "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.agent/$JACOCO/org.jacoco.agent-$JACOCO-runtime.jar"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o jacoco/jacococli.jar "https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.cli/$JACOCO/org.jacoco.cli-$JACOCO-nodeps.jar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jacoco
+          path: jacoco/
+          if-no-files-found: error
+          retention-days: 1
+      # What the fake GitHub serves (fake_github.py), and stage 0 for the games' mods folder. patches.json lists only
+      # the probe: its target is stage 0's own class, so it applies in every game.
+      - name: Collect the loader
+        run: |
+          mkdir loader
+          cp stage0/target/prometheus-*-minecraft.jar core/target/prometheus-core.jar probe/target/prometheus-probe.jar loader/
+          echo "$(cut -c1-64 core/target/prometheus-core.jar.sha256)  loader/prometheus-core.jar" | sha256sum -c -
+          echo '[{"name": "Probe", "classPaths": ["ing.prometheusreengineer.minecraft.loader.stage0.Stage0"], "repositoryName": "minecraft-probe"}]' > loader/patches.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prometheus-loader
+          path: loader/
+          if-no-files-found: error
+      - name: Fetch Mixin for the Forge versions without it
+        run: python3 -I .github/scripts/mixin_deps.py deps
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deps
+          path: deps/
+          if-no-files-found: error
+          retention-days: 1
+      # What the coverage job reports the unit tests against. The games ran the shipped jars' classes instead.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: classes
+          path: |
+            stage0-legacy/target/classes/
+            stage0/target/classes/
+            core/target/classes/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The unit tests again on Windows: its file system behaves differently (no symlinks, moves over open files), and
+  # the Windows branches only run there.
+  windows-tests:
+    name: Unit tests (Windows)
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Unit test
+        run: mvn -B verify
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-windows
+          path: |
+            */target/surefire-reports/TEST-*.xml
+            */target/jacoco.exec
+          if-no-files-found: warn
+
+  # One report from every run: unit tests on Linux and Windows and all the games, merged by source line
+  # (coverage_report.py). The unit tests are reported against the modules' classes, each game against the classes the
+  # agent dumped as it ran them (game_coverage.py): the game's class loaders change their bytecode. The job summary
+  # and the coverage-summary artifact hold the totals, the per-file table and the pull request's changed lines left
+  # uncovered; coverage-report is the unit tests' HTML. Report only: it never fails.
+  coverage:
+    name: Coverage
+    needs: [build, windows-tests, verity, unsupported]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: "{classes,jacoco,unit-*,games-*}"
+      - name: Report
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cli=artifacts/jacoco/jacococli.jar
+          mkdir -p reports coverage-summary coverage-report
+          # stage0's stub LegacyBase: the jar ships stage0-legacy's, which its classes folder holds too
+          rm -f artifacts/classes/stage0/target/classes/ing/prometheusreengineer/minecraft/loader/stage0/modlauncher/LegacyBase.class
+          classes=()
+          for module in stage0-legacy stage0 core; do classes+=(--classfiles "artifacts/classes/$module/target/classes"); done
+          sources=()
+          for root in ${SOURCES//,/ }; do sources+=(--sourcefiles "$root"); done
+          runs=()
+          # name, file name, exec files...
+          report() {
+            local name="$1" file="$2"; shift 2
+            [ $# -gt 0 ] || { echo "::warning::No coverage data for $name"; return; }
+            java -jar "$cli" merge "$@" --destfile "reports/$file.exec" > /dev/null
+            java -jar "$cli" report "reports/$file.exec" "${classes[@]}" "${sources[@]}" \
+              --xml "reports/$file.xml" --html "coverage-report/$file" --name "$name" 2>&1 | tee "reports/$file.log"
+            if grep -q "does not match" "reports/$file.log"; then
+              echo "::warning::Some of the $name coverage didn't match its class files and was left out."
+            fi
+            runs+=(--run "$name=reports/$file.xml")
+          }
+          shopt -s nullglob
+          linux=(artifacts/unit-linux/*/target/jacoco.exec); windows=(artifacts/unit-windows/*/target/jacoco.exec)
+          games=(artifacts/games-*/)
+          report "Unit (Linux)" unit-linux "${linux[@]}"
+          report "Unit (Windows)" unit-windows "${windows[@]}"
+          if [ ${#games[@]} -gt 0 ]; then
+            while IFS= read -r xml; do
+              xml="${xml%$'\r'}"
+              runs+=(--run "Games (${#games[@]} shards)=$xml")
+            done < <(python3 -I .github/scripts/game_coverage.py "$cli" "$SOURCES" reports/games "${games[@]}")
+          fi
+          diff=()
+          if [ -n "$BASE" ]; then
+            git diff --unified=0 "$BASE...$HEAD" -- ${SOURCES//,/ } > reports/changes.diff
+            diff=(--diff reports/changes.diff)
+          fi
+          python3 -I .github/scripts/coverage_report.py "${runs[@]}" --sources "$SOURCES" "${diff[@]}" \
+            --json coverage-summary/coverage.json --markdown coverage-summary/coverage.md \
+            --annotations coverage-summary/annotations.json --badge coverage-summary/badge.json
+          cat coverage-summary/coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: coverage-summary/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage-report/
+          if-no-files-found: error
+
+  # What pr-report.yml needs to publish the Tests check for this run: the event that started it.
+  event:
+    name: Event file
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Event File
+          path: ${{ github.event_path }}
+          retention-days: 7
+
+  # Verity's plan mode decides the runners: how many, the Linux/Windows split, which targets each gets, and the
+  # cache groups. It learns run times from this workflow's last finished run.
+  plan:
+    name: Plan
+    needs: build
+    runs-on: ubuntu-latest
+    # Only planning reads earlier runs' timings and the cache list. A job's permissions replace the workflow's.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      prepare: ${{ steps.plan.outputs.prepare }}
+      shards: ${{ steps.plan.outputs.shards }}
+      has-prepare: ${{ steps.plan.outputs.has-prepare }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: deps
+          path: deps
+      - run: .github/scripts/verity_profile.sh
+      - id: plan
+        uses: prometheusreengineering/verity@v1
+        with:
+          mode: plan
+          profile: verity.json
+          os: linux,windows
+
+  # Fills the caches of each cache group that has none yet (about once a week, and after new versions come out).
+  prepare:
+    name: ${{ matrix.name }}
+    needs: [build, plan]
+    if: ${{ needs.plan.outputs.has-prepare == 'true' }}
+    # The test jobs can still download what they need themselves.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.prepare) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: deps
+          path: deps
+      - shell: bash
+        run: .github/scripts/verity_profile.sh
+      - uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity.json
+          job: ${{ toJSON(matrix) }}
+
+  verity:
+    name: ${{ matrix.name }}
+    needs: [build, plan, prepare]
+    # Also when prepare was skipped because every cache exists.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: deps
+          path: deps
+      # With it, verity_profile.sh starts every game with the JaCoCo agent.
+      - uses: actions/download-artifact@v8
+        with:
+          name: jacoco
+          path: jacoco
+      - shell: bash
+        run: .github/scripts/verity_profile.sh
+      - name: Start the fake GitHub
+        shell: pwsh
+        run: ./.github/scripts/fake_github.ps1
+      - name: Run Verity
+        id: verity
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity.json
+          job: ${{ toJSON(matrix) }}
+      # The checks as test cases, and the games' coverage. pr-report.yml reads the OS from the name's last part.
+      - name: Collect the results
+        if: always()
+        shell: bash
+        env:
+          REPORT: ${{ steps.verity.outputs.report-dir }}
+        run: |
+          .github/scripts/collect_games.sh "$REPORT" games
+          echo '### What the games asked the fake GitHub' >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; tail -n 200 fake-github.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: games-${{ strategy.job-index }}-${{ runner.os }}
+          path: games/
+          if-no-files-found: warn
+
+  # Forge 1.14.4: ModLauncher 2 has no way to put a patch in the game's class loader, so the loader loads none there.
+  # It must still never break the game: the game passes if it runs without crashing (verity-unsupported.json).
+  unsupported:
+    name: Unsupported (Forge 1.14.4)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: jacoco
+          path: jacoco
+      - run: .github/scripts/verity_profile.sh verity-unsupported.json
+      - name: Start the fake GitHub
+        shell: pwsh
+        run: ./.github/scripts/fake_github.ps1
+      - name: Run Verity
+        id: verity
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-unsupported.json
+          report-dir: verity-unsupported-report
+      - name: Collect the results
+        if: always()
+        env:
+          REPORT: ${{ steps.verity.outputs.report-dir }}
+        run: .github/scripts/collect_games.sh "$REPORT" games
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: games-unsupported-${{ runner.os }}
+          path: games/
+          if-no-files-found: warn

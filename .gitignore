@@ -37,3 +37,10 @@ build/
 
 ### Mac OS ###
 .DS_Store
+### CI (.github/workflows/verity.yml), when run locally ###
+/loader/
+/deps/
+/jacoco/
+/coverage/
+/games/
+/fake-github.*
