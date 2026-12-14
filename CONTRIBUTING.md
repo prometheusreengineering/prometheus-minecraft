@@ -1,0 +1,97 @@
+# Contributing
+
+Want help contributing? Join the [Discord](https://discord.gg/BFDWmPfmXg)!
+
+## Code Contributions
+
+The loader comes in two parts, so the jar players install almost never has to change:
+
+- `stage0/`: the jar users install (`prometheus-<version>-minecraft.jar`). It only depends on the JDK, and should
+  rarely change.
+  - One hook per platform: a Fabric language adapter, the LaunchWrapper tweaker (Forge 1.8-1.12), a ModLauncher
+    transformation service (Forge 1.14+ and NeoForge up to 1.21.1), and a NeoForge locator (FML 11+, which has no
+    ModLauncher).
+  - The first hook to run downloads the core from this repo's latest release, verifies it and caches it, then starts
+    it.
+- `stage0-legacy/`: half of the ModLauncher hook. The `void beginScanning` of ModLauncher 2-8 can't share a source file
+  with the `List` one of 9+, so this half is compiled separately and swapped into the stage0 jar.
+- `core/`: the loader logic plus [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib)
+  (`prometheus-core.jar`). It's downloaded and updated automatically, and loads the patches listed in `patches.json`.
+
+[CLAUDE.md](CLAUDE.md) has the details, and [docs/ROADMAP.md](docs/ROADMAP.md) where this is going.
+
+Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in your pull request titles.
+
+### Building and testing
+
+Use JDK 21+. Everything still targets Java 8, but the platform APIs we compile against (modern Forge, NeoForge) are
+newer class files. Be careful not to use APIs newer than Java 8.
+
+1. Only for an unreleased [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib): `mvn install` in
+   it. Released versions come from the Prometheus Maven repo.
+2. `mvn package` in this repo's root (`prometheus-parent`), not in `stage0/`: stage0 needs the `stage0-legacy` module
+   built in the same run. To build only stage0, use `mvn -pl stage0 -am package`. This builds
+   `stage0/target/prometheus-<version>-minecraft.jar`, `core/target/prometheus-core.jar` and
+   `core/target/prometheus-core.jar.sha256`.
+
+The tests run as part of `package`, and never need the network. `mvn verify` also checks coverage: each module's report
+is in `target/site/jacoco/index.html`.
+
+The patches' CI ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
+[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
+[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)) starts every game with the loader's
+latest release. To try a loader change in all of them before releasing it, start their test workflow by hand with
+`loader_ref` set to your branch.
+
+### Running it in game
+
+1. Put your `stage0/target/prometheus-<version>-minecraft.jar` in a game's `mods` folder, with the client a patch is
+   for (Lunar Client, Essential or Dawn).
+2. Add this JVM argument, so stage 0 starts your core instead of downloading the released one:
+   ```
+   -Dprometheus.core.path=<this repo>/core/target/prometheus-core.jar
+   ```
+   Add `-Dprometheus.debug=true` for debug lines, and `-Dprometheus.patch.<repo>.path=<jar>` to load a patch you
+   built, e.g. `-Dprometheus.patch.minecraft-lunar.path=...`.
+3. Start the game. The loader logs to `logs/stage0.log` and `logs/loader.log` in the Prometheus folder
+   (`%APPDATA%\.minecraft\prometheus` on Windows, `~/Library/Application Support/prometheus` on macOS,
+   `~/.local/share/prometheus` on Linux).
+
+Remove the arguments afterwards, or the loader keeps loading those jars.
+
+### Rules
+
+[CLAUDE.md](CLAUDE.md#rules) has all of them; the ones that matter most:
+
+- Java 8 bytecode only: no `var`, `List.of`, `Path.of`, records and so on.
+- Anything that can live in the core goes in the core: players only get a new stage 0 by reinstalling it. Stage 0
+  depends on nothing but the JDK and the platform APIs its hooks implement.
+- The stage 0 ↔ core contract only grows: an old stage 0 must run a new core, and the other way round.
+- Never crash the game: the worst case is no patches this launch, with a log line saying why.
+- Respect GitHub's rate limit: never call its API on every launch.
+
+### Releasing
+
+Attach all three files to a GitHub release: the stage 0 jar, `prometheus-core.jar` and `prometheus-core.jar.sha256`.
+Stage 0 reads the last two from the latest release, by those exact names, and checks the jar against the hash. Users
+only need a new stage0 jar if stage 0 itself changed.
+
+### Adding patches
+
+Add your entry to `patches.json`. Every installed core reads it from `main`, so a format change breaks older cores:
+prefer adding fields.
+
+```json
+{
+    "name": "", // name of the patch (used for logging)
+    "classPaths": [""], // classes of the target, one per platform if they differ (the patch applies if any of them is present)
+    "repositoryName": "" // name of the github repository (used to download the patch from release)
+}
+```
+
+### AI
+
+The use of AI-generated code is allowed so long as
+ - It is used alongside human-generated code (fully vibe-coded PRs are not allowed)
+ - You are the one creating and discussing the PR. We do not want to talk to your agent.
+ - You are able to explain the code your agent has written as if you wrote it.
