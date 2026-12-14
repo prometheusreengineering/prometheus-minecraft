@@ -69,6 +69,13 @@ class LegacyLocatorTest {
     }
 
     @Test
+    void noResourcesBeforeModLauncher7() throws IOException {
+        // 3.2-6.x refuse every name that isn't a .class, and a refused name ends the launch
+        assertNull(locator().resources("cpw.mods.modlauncher.NotInThisVersion"));
+        assertNotNull(locator().classes());
+    }
+
+    @Test
     void theFirstJarWins() throws IOException {
         LegacyLocator locator = locator();
         Optional<URL> a = find(locator.classes(), "com/example/patch/A.class");

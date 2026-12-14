@@ -79,8 +79,30 @@ final class LegacyLocator {
     }
 
     Map.Entry<Set<String>, Supplier<Function<String, Optional<URL>>>> resources() {
+        return resources(RESOURCES_FIXED);
+    }
+
+    /**
+     * None before ModLauncher 7 ({@code fixed} missing): ModLauncher 3.2-6.x refuse every resource name that does not
+     * end in {@code .class}, the inverse of the check they meant (fixed in 7.0.0), and a refused name ends the launch
+     * (Forge 1.14.4-1.16.1). Patches still get their mixin configs there, which Mixin reads in {@code onLoad}; only
+     * their other resources stay out of the game's class loader.
+     */
+    Map.Entry<Set<String>, Supplier<Function<String, Optional<URL>>>> resources(String fixed) {
+        if (resources.isEmpty()) return null;
+        try {
+            Class.forName(fixed, false, LegacyLocator.class.getClassLoader());
+        } catch (Throwable t) {
+            Stage0Log.info("modlauncher before 7: not serving %d resources, it would refuse them all", resources.size());
+            return null;
+        }
         return entry(unclaimed(resources, DECORATOR, "resourceNames"));
     }
+
+    /**
+     * Added in ModLauncher 7.0.0, with the fixed resource name check; still in 7.x-8.x.
+     */
+    private static final String RESOURCES_FIXED = "cpw.mods.modlauncher.EnumerationHelper";
 
     /**
      * Where ModLauncher 4-8 keep every service's claimed names (ModLauncher 9+ dropped the fields).
