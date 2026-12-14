@@ -262,7 +262,7 @@ class BootstrapTest {
 
         Bootstrap.run(context);
 
-        assertEquals(Collections.singletonList("present test 2.0.2"), TestPatches.calls);
+        assertEquals(Collections.singletonList("present test " + System.getProperty("test.version")), TestPatches.calls);
         assertEquals(Arrays.asList("present.mixins.json", Bootstrap.CORE_MIXIN_CONFIG), configs);
         assertNull(System.getProperty(PatchInit.PENDING));
     }
@@ -277,7 +277,7 @@ class BootstrapTest {
         assertEquals(Arrays.asList("present.mixins.json", Bootstrap.CORE_MIXIN_CONFIG), configs);
 
         new PatchInitPlugin().onLoad("");
-        assertEquals(Collections.singletonList("present test 2.0.2"), TestPatches.calls);
+        assertEquals(Collections.singletonList("present test " + System.getProperty("test.version")), TestPatches.calls);
     }
 
     @Test
@@ -336,7 +336,7 @@ class BootstrapTest {
 
     @Test
     void version() throws IOException {
-        assertEquals("2.0.2", Bootstrap.version(Bootstrap.class.getResourceAsStream("core.properties")));
+        assertEquals(System.getProperty("test.version"), Bootstrap.version(Bootstrap.class.getResourceAsStream("core.properties")));
         assertEquals("unknown", Bootstrap.version(null));
         assertEquals("unknown", Bootstrap.version(new ByteArrayInputStream("other=1".getBytes(StandardCharsets.UTF_8))));
         assertEquals("unknown", Bootstrap.version(new InputStream() {

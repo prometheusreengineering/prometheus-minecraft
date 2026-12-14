@@ -129,6 +129,10 @@
                 <configuration>
                     <!-- Fabric's builtin logger writes logs/latest.log to the working directory -->
                     <workingDirectory>${project.build.directory}</workingDirectory>
+                    <!-- the module's version, for tests of the version a jar reports: the release sets it from the tag -->
+                    <systemPropertyVariables>
+                        <test.version>${project.version}</test.version>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <!-- coverage: each module's report is target/site/jacoco/index.html -->
