@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Automatic-Module-Name: prometheus.probe
+FMLModType: GAMELIBRARY
+MixinConfigs: prometheus.probe.mixins.json

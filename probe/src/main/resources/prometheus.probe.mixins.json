@@ -1,0 +1,12 @@
+{
+    "required": false,
+    "package": "ing.prometheusreengineer.minecraft.probe.mixin",
+    "compatibilityLevel": "JAVA_8",
+    "mixins": [
+        "MixinMain"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    },
+    "minVersion": "0.7.11"
+}
