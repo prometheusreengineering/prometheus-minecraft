@@ -115,8 +115,10 @@ GitHub release of each patch repo: the patch jar
 
 ## Rules
 
-- **Java 8 bytecode, compiled with JDK 21+.** The platform APIs we compile against (modern Forge, NeoForge) are newer
-  class files, so nothing stops a post-8 API call at compile time. No `var`, `List.of`, `Path.of`, records and so on.
+- **Java 8, checked at compile time.** The pom compiles with `--release 8`, so a call to API newer than Java 8 (`List.of`,
+  `Path.of`, records and so on) fails the build. It still needs JDK 21+, since the platform APIs we compile against
+  (modern Forge, NeoForge) are newer class files; CI uses 25. The module system is only reached through reflection.
+  The tests are compiled for Java 17 (`testRelease`), since they use the newest ModLauncher's types.
   `ModLauncherHook.hasClass` (is this ModLauncher 9+?) is the one deliberate check, done by reflection.
 - **Stage 0 almost never changes.** Users only get a new stage 0 by reinstalling, so anything that can live in the
   core goes in the core. Stage 0 depends on nothing but the JDK and the platform APIs its hooks implement (all
@@ -231,7 +233,7 @@ versions can break the loader with no change here). No account, token or secret 
 forks run it as is.
 
 - **Unit tests:** `mvn -B verify` (the tests and every module's coverage minimum) on Linux (`build`) and Windows
-  (`windows-tests`), on JDK 21.
+  (`windows-tests`), on JDK 25.
 - **Every release version in game**, with [Verity](https://github.com/prometheusreengineering/verity): Forge 1.8-1.12.2
   and 1.14.4+, every NeoForge and Fabric 1.16.5+ on Linux, the newest patch of each line on Windows (`verity.json`).
   Verity's plan job splits them into shards.
