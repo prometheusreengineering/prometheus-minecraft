@@ -86,12 +86,16 @@ GitHub release of each patch repo: the patch jar
   - Keep the stub's members the same as the real one's, apart from the 2-8 methods.
 - **ModLauncher 2-8 (Forge 1.14-1.16):**
   - `runScan` only shows the jars to launch plugins: Mixin reads their configs from there.
+  - `initialize` registers the mixin configs, after every service's `onLoad`: MixinBootstrap (Forge 1.14.4 and 1.15)
+    only wires Mixin's service in its own `onLoad`, and initializing Mixin before that crashes ModLauncher 4.
   - `LegacyLocator` (through `additionalClassesLocator`/`additionalResourcesLocator`) is what puts them in the game's
     class loader.
   - ModLauncher keeps every service's prefixes in one static set, and **throws on a duplicate or invalid one, which
     crashes the launch**. `LegacyLocator` leaves out anything already claimed, `net.minecraft.*` and generic
     root-level files.
-  - ModLauncher 2 (Forge 1.14.4) has neither, so patches can't load there.
+  - ModLauncher 3.2-6.x (Forge 1.14.4-1.16.1) invert their resource-name check and refuse every name that isn't a
+    class ("Bad resources specified"), so `LegacyLocator.resources` serves resources only from ModLauncher 7 (its
+    `EnumerationHelper` exists). The patches' classes still load there; only their non-class resources don't.
 - **ModLauncher 9+:** the jars become GAME-layer resources (`ModernResources`), with the mods they patch, from
   `completeScan`. ModLauncher 9-11 drop GAME resources returned by `beginScanning` (checked in 9.1.3, 10.2.4 and
   11.0.4), and a jar in the PLUGIN layer can't read the mod it patches ("module prometheus.essential does not read
@@ -100,7 +104,10 @@ GitHub release of each patch repo: the patch jar
     with the jars on the context class loader while Mixin reads them. It never calls `MixinBootstrap.init()`: Mixin
     is a ModLauncher service there, and the call crashes on Java 21.
   - `ModLauncherHook.layered` (`IModuleLayerManager` exists) picks between this and the 2-8 route, which still
-    registers from `onLoad`.
+    registers from `initialize`.
+- **Mixin 0.8.7** (Forge 1.21+) reads a config added with `addConfiguration(String)` with no environment, and one that
+  names none fails ("this.env is null"). `ModLauncherHook.addConfiguration` uses the `IMixinConfigSource` overload,
+  which takes the default environment, when Mixin has it (found by reflection: older Mixin doesn't).
 - **NeoForge 1.21.1 fires both hooks**, ModLauncher first, each from a different class loader. That's why
   `Stage0.claim` uses a system property, not a static field.
 - Every hook calls `Stage0.run(...)`, which claims the JVM first. Platform API types stay inside the hook class for
@@ -189,11 +196,13 @@ JUnit 5 in each module's `src/test/java`, run by `mvn test` (and so by `mvn pack
 - **Coverage (JaCoCo):** each module's report is `target/site/jacoco/index.html`, and `mvn verify` fails below the
   minimum.
   - The minimum is 100% of lines and branches for `core` and `stage0-legacy`.
-  - `stage0` is lower: the hooks' Mixin calls (`Mixins.addConfiguration`, `MixinBootstrap.init`,
-    `MixinEnvironment.getDefaultEnvironment`) only work inside a running game. Everything else is covered.
+  - `stage0` is lower: the hooks' Mixin calls (`Mixins.addConfiguration` on LaunchWrapper and Fabric,
+    `MixinBootstrap.init`, `MixinEnvironment.getDefaultEnvironment`) only work inside a running game. Everything
+    else is covered.
   - Keep it that way: every new line gets a test.
 - **Package-private seams:** a path a test can't reach on its own gets one, and the public behavior stays the same.
-  - `ModLauncherHook.layered`
+  - `ModLauncherHook.layered` and `addConfiguration(Class, String)`
+  - `LegacyLocator.resources(String)`
   - `CoreResolver.moveIntoPlace(.., Mover)` and `digest(String)`
   - `Bootstrap.jarsIn(.., Lister)` and `Stage0Log.jar(Class)`
   - `LegacyLocator.unclaimed(.., owner, field)` and `url(String)`
@@ -224,7 +233,7 @@ forks run it as is.
 - **Unit tests:** `mvn -B verify` (the tests and every module's coverage minimum) on Linux (`build`) and Windows
   (`windows-tests`), on JDK 21.
 - **Every release version in game**, with [Verity](https://github.com/prometheusreengineering/verity): Forge 1.8-1.12.2
-  and 1.15+, every NeoForge and Fabric 1.16.5+ on Linux, the newest patch of each line on Windows (`verity.json`).
+  and 1.14.4+, every NeoForge and Fabric 1.16.5+ on Linux, the newest patch of each line on Windows (`verity.json`).
   Verity's plan job splits them into shards.
   - Only stage 0 is installed, as players do. `.github/scripts/fake_github.py` serves what the loader asks GitHub for
     on 127.0.0.1:47900, from the `build` job's `loader/`: the core built from this commit at its fixed URL, through
@@ -237,10 +246,9 @@ forks run it as is.
     loader, reads `stage0.log`, `loader.log` and the caches (which hook fired, the core and the probe downloaded and
     verified, no WARN or ERROR line), lets the game run on for `prometheus.probe.runSec` (60 s), then dumps coverage
     and finishes. Verity isolates each game's home, so each has its own prometheus folder.
-  - The loader never brings Mixin; on Forge a mod does. Forge 1.8-1.12.2 and 1.15.x have none of their own, so
-    `.github/scripts/mixin_deps.py` adds a Mixin 0.7.11 jar with `TweakClass: MixinTweaker` (as 1.8.9 mods ship it)
-    and MixinBootstrap, the mod players install on 1.15. Forge bundles Mixin from 1.16.
-  - **Unsupported:** Forge 1.14.4 (`verity-unsupported.json`) only has to run 120 s without crashing.
+  - The loader never brings Mixin; on Forge a mod does. Forge 1.8-1.12.2, 1.14.4 and 1.15.x have none of their own,
+    so `.github/scripts/mixin_deps.py` adds a Mixin 0.7.11 jar with `TweakClass: MixinTweaker` (as 1.8.9 mods ship
+    it) and MixinBootstrap, the mod players install on 1.14.4 and 1.15. Forge bundles Mixin from 1.16.
 - **Coverage:** every game runs with the JaCoCo agent (`includes=ing.prometheusreengineer.minecraft.loader.*`, so not
   the probe or minecraft-lib), and the probe dumps it before `Verity.finish()`. The `coverage` job merges the unit
   tests (each module's `jacoco.exec` against its classes; stage0's stub `LegacyBase` left out) with the games (against

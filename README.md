@@ -37,12 +37,15 @@ installed and loads their patch:
 
 | Loader   | Versions            |
 |:---------|---------------------|
-| Forge    | 1.8–1.12.2, 1.15+   |
+| Forge    | 1.8–1.12.2, 1.14.4+ |
 | NeoForge | 1.20.2+             |
 | Fabric   | 1.16.5+             |
 
 Every release version in these ranges is started in game with the loader every day: all of them on Linux, the newest
 of each line on Windows.
+
+The loader doesn't bring Mixin. Forge 1.8–1.12.2, 1.14.4 and 1.15 don't have it, so patches load there only when a mod
+that brings it is installed, such as MixinBootstrap on 1.14.4 and 1.15. Forge 1.16+, NeoForge and Fabric ship it.
 
 ### How it hooks in
 
@@ -51,7 +54,7 @@ Stage 0 has one hook per loader, and the first one that runs claims the launch:
 | Loader                    | Hook                                                                                       |
 |:--------------------------|--------------------------------------------------------------------------------------------|
 | Forge 1.8–1.12.2          | LaunchWrapper tweaker; patches are initialized right away through `LaunchClassLoader`       |
-| Forge 1.15–1.16           | ModLauncher 3–8, plus `LegacyLocator` to reach the game's class loader                     |
+| Forge 1.14.4–1.16         | ModLauncher 4–8, plus `LegacyLocator` to reach the game's class loader                     |
 | Forge 1.17+               | ModLauncher 9+, patches in the GAME layer                                                   |
 | NeoForge with ModLauncher | ModLauncher, as on Forge; the NeoForge locator may fire too, and the first hook claims the launch |
 | NeoForge without ModLauncher (FML 11+) | NeoForge locator (`IModFileCandidateLocator`, FML without ModLauncher); FML reads the mixin configs from their `MixinConfigs` manifest entry |
@@ -61,7 +64,8 @@ On ModLauncher, patches are initialized from the core's own mixin config once Mi
 
 ### Not covered
 
-- **Forge 1.14.4:** stage 0 starts, but ModLauncher 2 has no way to put the patch jars in the game's class loader.
+- **Forge 1.14.4–1.16.1:** patches' classes load, but not their other files (ModLauncher before 7 refuses every
+  resource that isn't a class).
 - **Forge 1.13.2:** Forge itself doesn't start.
 
 ## Files
