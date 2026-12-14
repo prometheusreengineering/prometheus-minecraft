@@ -82,7 +82,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       # verify: the unit tests and each module's coverage minimum
       - name: Build and unit test
@@ -159,7 +159,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Unit test
         run: mvn -B verify
@@ -190,7 +190,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
