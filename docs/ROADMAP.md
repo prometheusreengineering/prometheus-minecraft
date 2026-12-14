@@ -115,7 +115,7 @@ static field.
   - Essential's and Lunar's only log: both start from their mixins;
   - Dawn's does what its language adapter did.
 
-Dawn bundles and relocates jsonproxy and Kotlin with Shadow, because the loader can't read Loom's nested jars.
+Dawn bundles and relocates jsonproxy and verity-api with maven-shade-plugin, because the loader loads no nested jars.
 
 **How the core calls `init`.** The core runs in stage 0's class loader, with its own copy of the lib, so it never
 calls a patch itself:
