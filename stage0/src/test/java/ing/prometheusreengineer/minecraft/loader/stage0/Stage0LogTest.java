@@ -70,6 +70,12 @@ class Stage0LogTest {
     }
 
     @Test
+    void aClassWithoutCodeSourceIsAnUnknownJar() {
+        // the JDK's own classes have no code source
+        assertEquals("unknown", Stage0Log.jar(String.class));
+    }
+
+    @Test
     void anUnwritableFolderOnlyLosesTheFile() throws IOException {
         Path notAFolder = Files.createFile(folder.resolve("file"));
         System.setProperty("prometheus.folder", notAFolder.toString());

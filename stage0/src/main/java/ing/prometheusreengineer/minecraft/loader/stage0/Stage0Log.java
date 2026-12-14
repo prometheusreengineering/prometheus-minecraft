@@ -69,7 +69,7 @@ public final class Stage0Log {
     static String header() {
         String n = System.lineSeparator();
         return "==== Prometheus/stage0 log, started " + now() + " ====" + n
-                + "jar:         " + jar() + n
+                + "jar:         " + jar(Stage0Log.class) + n
                 + "java:        " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")" + n
                 + "os:          " + System.getProperty("os.name") + " " + System.getProperty("os.version")
                 + " (" + System.getProperty("os.arch") + ")" + n
@@ -77,9 +77,12 @@ public final class Stage0Log {
                 + "hook:        " + System.getProperty("prometheus.stage0.claimed", "none yet") + n;
     }
 
-    private static String jar() {
+    /**
+     * Where {@code type} was loaded from: stage 0's jar, for the header.
+     */
+    static String jar(Class<?> type) {
         try {
-            return Stage0Log.class.getProtectionDomain().getCodeSource().getLocation().toString();
+            return type.getProtectionDomain().getCodeSource().getLocation().toString();
         } catch (RuntimeException e) { // no code source, or a security manager in the way
             return "unknown";
         }
