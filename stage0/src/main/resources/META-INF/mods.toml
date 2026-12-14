@@ -1,6 +1,6 @@
 modLoader = "lowcodefml"
 loaderVersion = "[40,)" # lowcodefml is only available from 1.18.2 (40) onwards
-license = "GPL-3.0-only"
+license = "AGPL-3.0-or-later"
 clientSideOnly = true
 issueTrackerURL = "https://github.com/prometheusreengineering/prometheus-minecraft/issues"
 

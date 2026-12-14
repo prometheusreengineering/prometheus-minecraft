@@ -88,4 +88,4 @@ Attach all three files to a GitHub release: the stage 0 jar, `prometheus-core.ja
 This project is intended for educational purposes only. We are not responsible for any damage caused by this project.
 
 ## License
-GPLv3 © Prometheus Reengineering
+AGPL-3.0-or-later © Prometheus Reengineering
