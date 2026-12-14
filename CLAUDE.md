@@ -260,7 +260,7 @@ forks run it as is.
   issue open, and `main` runs push the coverage badge to the orphan `badges` branch. A merge whose code a successful
   run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
   `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
-  minecraft-dawn: change them in all four.
+  minecraft-dawn, and all but `game_coverage.py` with minecraft-lib (no games): change them in all of them.
 - **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
   the `build` job) in `loader/`, run `mixin_deps.py deps`, `fake_github.py loader` and `verity_profile.sh`, then
   `verity run verity.json --only <targets>`. Don't commit the rewritten `verity.json`.
