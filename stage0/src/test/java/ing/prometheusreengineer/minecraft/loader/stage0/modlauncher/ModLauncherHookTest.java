@@ -35,13 +35,14 @@ class ModLauncherHookTest {
     }
 
     /**
-     * A hook after ModLauncher's onLoad, with the fake core adding {@code patch} and its mixin config.
+     * A hook after ModLauncher's onLoad and initialize, with the fake core adding {@code patch} and its mixin config.
      */
     private ModLauncherHook loaded() {
         System.setProperty("test.bootstrap.jars", patch.toString());
         System.setProperty("test.bootstrap.configs", "patch.mixins.json");
         ModLauncherHook hook = new ModLauncherHook();
         hook.onLoad(null, Collections.<String>emptySet());
+        hook.initialize(null);
         return hook;
     }
 
@@ -95,7 +96,7 @@ class ModLauncherHookTest {
     }
 
     @Test
-    void olderModLauncherRegistersMixinsOnLoad() {
+    void olderModLauncherRegistersMixinsInInitialize() {
         ModLauncherHook.layered = false;
         assertEquals(1, loaded().legacyScan().size());
     }
@@ -106,6 +107,7 @@ class ModLauncherHookTest {
         System.setProperty("test.bootstrap.jars", patch.toString());
         ModLauncherHook hook = new ModLauncherHook();
         hook.onLoad(null, Collections.<String>emptySet());
+        hook.initialize(null);
         assertEquals(1, hook.legacyScan().size());
     }
 

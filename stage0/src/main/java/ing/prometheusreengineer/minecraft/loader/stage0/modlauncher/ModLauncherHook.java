@@ -53,24 +53,29 @@ public class ModLauncherHook extends LegacyBase {
         return "prometheus-minecraft";
     }
 
+    /**
+     * ModLauncher 2-8: registers the mixin configs once every service's {@code onLoad} has run, so Mixin has been set
+     * up by whatever brings it. On ModLauncher 4 (Forge 1.14.4) MixinBootstrap only wires Mixin's service in its own
+     * {@code onLoad}, and initializing Mixin before that crashes the launch. 9+ registers them in
+     * {@code completeScan}: Mixin is running by then, and the jars are about to join the GAME layer.
+     */
     @Override
     public void initialize(IEnvironment environment) {
+        if (!jars.isEmpty() && !layered) {
+            try {
+                MixinBootstrap.init();
+                MixinEnvironment.getDefaultEnvironment();
+            } catch (Throwable ignored) {
+                // already initialized, or no Mixin at all (Forge 1.14.4 and 1.15 without MixinBootstrap)
+            }
+            addMixinConfigs();
+        }
     }
 
     @Override
     public void onLoad(IEnvironment environment, Set<String> otherServices) {
         Stage0.run(Loader.MODLAUNCHER, Paths.get("").toAbsolutePath(), jars::add, mixinConfigs::add);
         active = true;
-        // 9+ registers them in completeScan: Mixin is running by then, and the jars are about to join the GAME layer
-        if (!jars.isEmpty() && !layered) {
-            try {
-                MixinBootstrap.init();
-                MixinEnvironment.getDefaultEnvironment();
-            } catch (Throwable ignored) {
-                // already initialized by another mod, or (1.14.4) no Mixin at all
-            }
-            addMixinConfigs();
-        }
     }
 
     /**
