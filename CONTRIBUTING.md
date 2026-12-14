@@ -37,6 +37,14 @@ newer class files. Be careful not to use APIs newer than Java 8.
 The tests run as part of `package`, and never need the network. `mvn verify` also checks coverage: each module's report
 is in `target/site/jacoco/index.html`.
 
+On every pull request, CI also starts the loader in game on every release version of Forge, NeoForge and Fabric it
+supports, on Linux and Windows, with [Verity](https://github.com/prometheusreengineering/verity). Only stage 0 is
+installed, as players do, and a fake GitHub on the runner serves the core built from your change and a test patch
+(`probe/`), so the real download, verify and loading paths run. The test patch's checks say what worked. No account is
+involved, so pull requests from forks run it too. The Tests, Games and Coverage checks on the pull request show the
+results, and the Coverage check marks the lines your change added that neither a unit test nor a game ran. The CI
+section of [CLAUDE.md](CLAUDE.md) explains how it works and how to run it locally.
+
 The patches' CI ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
 [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
 [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)) starts every game with the loader's

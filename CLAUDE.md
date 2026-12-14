@@ -66,6 +66,7 @@ GitHub release of each patch repo: the patch jar
 | `stage0-legacy/` | `prometheus-stage0-legacy` | The ModLauncher 2-8 half of the transformation service (`LegacyBase`), compiled against ModLauncher 8.0.9. |
 | `stage0/` | `prometheus` → `prometheus-<version>-minecraft.jar` | The jar users install. The platform hooks, `CoreResolver`, and copies of `Settings`/`OS` (in `Settings.java`). |
 | `core/` | `prometheus-core` → `prometheus-core.jar` and `prometheus-core.jar.sha256` | `Bootstrap` (patch loading) and `ReleaseResolver` (patch jars), with minecraft-lib shaded in, unrenamed. |
+| `probe/` | `prometheus-probe` → `prometheus-probe.jar` | A patch for CI only, never released: its checks (`ProbeChecks`) report through Verity what the loader did in game. No unit tests, no coverage minimum. |
 
 ### Stage 0 hooks (`stage0/src/main/java/ing/prometheusreengineer/minecraft/loader/stage0/`)
 
@@ -194,6 +195,7 @@ JUnit 5 in each module's `src/test/java`, run by `mvn test` (and so by `mvn pack
 - **Package-private seams:** a path a test can't reach on its own gets one, and the public behavior stays the same.
   - `ModLauncherHook.layered`
   - `CoreResolver.moveIntoPlace(.., Mover)` and `digest(String)`
+  - `Bootstrap.jarsIn(.., Lister)` and `Stage0Log.jar(Class)`
   - `LegacyLocator.unclaimed(.., owner, field)` and `url(String)`
   - `LaunchWrapperHook.url(URI)`
   - `Stage0.version(InputStream)` and `Bootstrap.version(InputStream)`
@@ -213,7 +215,49 @@ JUnit 5 in each module's `src/test/java`, run by `mvn test` (and so by `mvn pack
 - **Test-only dependencies:** minecraft-lib (for `Env`, to set environment variables) and SLF4J (which NeoForge's
   classes need).
 
-Beyond the tests:
+## CI
+
+`.github/workflows/verity.yml` runs on every push to `main`, every pull request and daily (new Minecraft and loader
+versions can break the loader with no change here). No account, token or secret is involved, so pull requests from
+forks run it as is.
+
+- **Unit tests:** `mvn -B verify` (the tests and every module's coverage minimum) on Linux (`build`) and Windows
+  (`windows-tests`), on JDK 21.
+- **Every release version in game**, with [Verity](https://github.com/prometheusreengineering/verity): Forge 1.8-1.12.2
+  and 1.15+, every NeoForge and Fabric 1.16.5+ on Linux, the newest patch of each line on Windows (`verity.json`).
+  Verity's plan job splits them into shards.
+  - Only stage 0 is installed, as players do. `.github/scripts/fake_github.py` serves what the loader asks GitHub for
+    on 127.0.0.1:47900, from the `build` job's `loader/`: the core built from this commit at its fixed URL, through
+    GitHub's two redirects, `patches.json` listing only the probe, and the probe as the latest release (tag `ci`) of
+    `minecraft-probe`, with the tag check's redirect and the API's `digest`. `verity_profile.sh` points the games at
+    it with `core.url`, `patches.url`, `github.api` and `github.web`, never `core.path`, so the real download, verify
+    and cache paths run in every game. `fake_github.ps1` starts it so it outlives its step (WMI on Windows).
+  - The probe targets stage 0's own class, so it applies in every game. `ProbeChecks` waits for its mixin at the head
+    of `net.minecraft.client.main.Main#main`, checks that it was initialized before that and on the game's class
+    loader, reads `stage0.log`, `loader.log` and the caches (which hook fired, the core and the probe downloaded and
+    verified, no WARN or ERROR line), lets the game run on for `prometheus.probe.runSec` (60 s), then dumps coverage
+    and finishes. Verity isolates each game's home, so each has its own prometheus folder.
+  - The loader never brings Mixin; on Forge a mod does. Forge 1.8-1.12.2 and 1.15.x have none of their own, so
+    `.github/scripts/mixin_deps.py` adds a Mixin 0.7.11 jar with `TweakClass: MixinTweaker` (as 1.8.9 mods ship it)
+    and MixinBootstrap, the mod players install on 1.15. Forge bundles Mixin from 1.16.
+  - **Unsupported:** Forge 1.14.4 (`verity-unsupported.json`) only has to run 120 s without crashing.
+- **Coverage:** every game runs with the JaCoCo agent (`includes=ing.prometheusreengineer.minecraft.loader.*`, so not
+  the probe or minecraft-lib), and the probe dumps it before `Verity.finish()`. The `coverage` job merges the unit
+  tests (each module's `jacoco.exec` against its classes; stage0's stub `LegacyBase` left out) with the games (against
+  the classes each game ran, `game_coverage.py`) by source line, over the three modules' source roots
+  (stage0-legacy first, since its `LegacyBase` is the one the jar ships). So the hooks' Mixin calls, which no unit test
+  can reach, are covered by the games.
+- **Reporting:** `pr-report.yml` (on `workflow_run`, so it only runs from `main`) posts the Tests, Games and Coverage
+  check runs on the commit, with no pull request comments; a failing scheduled run keeps a "Daily Verity run failing"
+  issue open, and `main` runs push the coverage badge to the orphan `badges` branch. A merge whose code a successful
+  run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
+  `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
+  minecraft-dawn: change them in all four.
+- **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
+  the `build` job) in `loader/`, run `mixin_deps.py deps`, `fake_github.py loader` and `verity_profile.sh`, then
+  `verity run verity.json --only <targets>`. Don't commit the rewritten `verity.json`.
+
+Beyond CI:
 
 - **In game:**
   - Put only the stage 0 jar in `mods/`, and start with
@@ -242,11 +286,10 @@ means no core updates. Users only need a new stage 0 jar when stage 0 itself cha
 
 ## Known gaps
 
-- Dawn and Lunar can't run in Verity (Feather and Lunar Client have their own launchers), so their loading through the
-  core is checked in game by hand.
-- The fixed-URL core download has only run against `FakeGitHub`, because no release has the new assets yet. Check it
-  against a real release, redirects included.
-- Nothing has been launched on this design with the GAME layer and language adapter changes. They were checked on the
-  stage 1 design (`stage0-core-stage1-backup`), which has the same hooks.
-- The NeoForge locator path (FML 11+) has only been checked in game without a patch.
+- The probe stands in for the real patches here. Their own CI starts each with its client and the loader's latest
+  release (Lunar Client through minecraft-lunar's own scripts, since Verity can't launch it), and can try a loader
+  branch by hand with `loader_ref`.
+- CI runs the fixed-URL core download in game only against `fake_github.py`, which copies GitHub's redirects. Nothing
+  in CI downloads from a real release (the patches' CI passes `core.path` and runs offline), so check a new release's
+  assets by hand.
 - The full list, and the reasoning behind the design: [docs/ROADMAP.md](docs/ROADMAP.md).
