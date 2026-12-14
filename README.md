@@ -5,7 +5,8 @@ them and keeps them up to date.
 
 [![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/prometheus-minecraft/total?style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
-[![Verity](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/prometheus-minecraft/verity.yml?branch=main&style=for-the-badge&label=Verity)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
+[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
 
 ## Installing

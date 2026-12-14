@@ -257,8 +257,8 @@ forks run it as is.
   can reach, are covered by the games.
 - **Reporting:** `pr-report.yml` (on `workflow_run`, so it only runs from `main`) posts the Tests, Games and Coverage
   check runs on the commit, with no pull request comments; a failing scheduled run keeps a "Daily Verity run failing"
-  issue open, and `main` runs push the coverage badge to the orphan `badges` branch. A merge whose code a successful
-  run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
+  issue open, and `main` runs push the unit tests, Verity and coverage badges to the orphan `badges` branch. A merge
+  whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
   `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
   minecraft-dawn, and all but `game_coverage.py` with minecraft-lib (no games): change them in all of them.
 - **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
