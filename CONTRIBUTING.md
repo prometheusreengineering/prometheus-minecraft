@@ -80,7 +80,10 @@ Remove the arguments afterwards, or the loader keeps loading those jars.
 
 ### Releasing
 
-Attach all three files to a GitHub release: the stage 0 jar, `prometheus-core.jar` and `prometheus-core.jar.sha256`.
+Write the release notes in `.github/release-notes/v<version>.md`, bump the version in `pom.xml`, commit, then push a tag
+like `v2.0.3`. The release workflow builds and tests that version (the tag sets it, `-minecraft` for stage 0) and
+creates the GitHub release with all three files: the stage 0 jar, `prometheus-core.jar` and
+`prometheus-core.jar.sha256`, and those notes (GitHub's generated ones if the file is missing).
 Stage 0 reads the last two from the latest release, by those exact names, and checks the jar against the hash. Users
 only need a new stage0 jar if stage 0 itself changed.
 

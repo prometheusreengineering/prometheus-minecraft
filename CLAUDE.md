@@ -282,7 +282,8 @@ Beyond CI:
 
 ## Releasing
 
-Attach all three files to a GitHub release: `prometheus-<version>-minecraft.jar`, `prometheus-core.jar` and
+Push a `v<version>` tag, with its notes in `.github/release-notes/<tag>.md`: `release.yml` builds that version and
+creates the GitHub release with all three files, `prometheus-<version>-minecraft.jar`, `prometheus-core.jar` and
 `prometheus-core.jar.sha256`. Stage 0 reads the last two from the latest release, so a latest release without them
 means no core updates. Users only need a new stage 0 jar when stage 0 itself changed.
 
