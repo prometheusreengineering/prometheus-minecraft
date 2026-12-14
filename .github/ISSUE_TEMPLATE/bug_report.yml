@@ -1,0 +1,75 @@
+name: Bug report
+description: The loader doesn't load a patch, or breaks the game.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If the patch loads but something in it doesn't work (a cosmetic, an outfit, ...), report
+        it on that patch's repo instead: minecraft-lunar, minecraft-essential or minecraft-dawn.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      multiple: true
+      options: [Lunar Client, Essential Mod, Dawn (Feather)]
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: 1.21.11
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options: [Fabric, Forge, NeoForge, I don't know]
+    validations:
+      required: true
+  - type: input
+    id: prometheus
+    attributes:
+      label: Prometheus loader version
+      description: From the name of the jar in your `mods` folder, e.g. `prometheus-2.0.2-minecraft.jar`.
+      placeholder: 2.0.2
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+  - type: input
+    id: launcher
+    attributes:
+      label: Launcher
+      placeholder: Lunar Client, Feather, Prism, official launcher, ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Attach `logs/stage0.log` and `logs/loader.log` from the Prometheus folder (`%APPDATA%\.minecraft\prometheus`
+        on Windows, `~/Library/Application Support/prometheus` on macOS, `~/.local/share/prometheus` on Linux), and
+        the game's `logs/latest.log`. If the game crashed, add the crash report too.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I'm on the latest Prometheus loader release.
+          required: true
+        - label: I searched the existing issues.
+          required: true
