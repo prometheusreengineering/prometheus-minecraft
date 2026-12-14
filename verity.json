@@ -1,18 +1,18 @@
 {
   "name": "prometheus-loader",
-  "description": "Only stage 0 is installed, as players do; .github/scripts/verity_profile.sh points it at CI's fake GitHub (.github/scripts/fake_github.py on 127.0.0.1:47900), which serves the core built from this commit at its fixed URL and the probe (probe/) as the only patch. The probe's checks (ProbeChecks) report what the loader did. Every release version of Forge with a hook (1.8-1.12.2 and 1.15+), NeoForge and Fabric (1.16.5+) runs on Linux, the newest patch of each line on Windows. Forge 1.8-1.12.2 and 1.15.x have no Mixin of their own, so they get it from deps/ (.github/scripts/mixin_deps.py), as a mod brings it for players.",
+  "description": "Only stage 0 is installed, as players do; .github/scripts/verity_profile.sh points it at CI's fake GitHub (.github/scripts/fake_github.py on 127.0.0.1:47900), which serves the core built from this commit at its fixed URL and the probe (probe/) as the only patch. The probe's checks (ProbeChecks) report what the loader did. Every release version of Forge with a hook (1.8-1.12.2 and 1.14.4+), NeoForge and Fabric (1.16.5+) runs on Linux, the newest patch of each line on Windows. Forge 1.8-1.12.2, 1.14.4 and 1.15.x have no Mixin of their own, so they get it from deps/ (.github/scripts/mixin_deps.py), as a mod brings it for players.",
   "targets": [
-    { "select": { "minecraft": "[1.8,1.12.2] || >=1.15", "loaders": ["forge"] }, "os": ["linux"] },
+    { "select": { "minecraft": "[1.8,1.12.2] || >=1.14.4", "loaders": ["forge"] }, "os": ["linux"] },
     { "select": { "minecraft": "*", "loaders": ["neoforge"] }, "os": ["linux"] },
     { "select": { "minecraft": ">=1.16.5", "loaders": ["fabric"] }, "os": ["linux"] },
-    { "select": { "minecraft": "[1.8,1.12.2] || >=1.15", "loaders": ["forge"], "latestPatchOnly": true }, "os": ["windows"] },
+    { "select": { "minecraft": "[1.8,1.12.2] || >=1.14.4", "loaders": ["forge"], "latestPatchOnly": true }, "os": ["windows"] },
     { "select": { "minecraft": "*", "loaders": ["neoforge"], "latestPatchOnly": true }, "os": ["windows"] },
     { "select": { "minecraft": ">=1.16.5", "loaders": ["fabric"], "latestPatchOnly": true }, "os": ["windows"] }
   ],
   "mods": [
     { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
     { "path": "deps/mixin-tweaker.jar", "match": "always", "loaders": ["forge"], "minecraft": "<=1.12.2" },
-    { "path": "deps/mixinbootstrap.jar", "match": "always", "loaders": ["forge"], "minecraft": ">=1.15 <1.16" }
+    { "path": "deps/mixinbootstrap.jar", "match": "always", "loaders": ["forge"], "minecraft": ">=1.14.4 <1.16" }
   ],
   "jvm": {
     "memoryMb": 2048,

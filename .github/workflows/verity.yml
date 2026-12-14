@@ -4,7 +4,7 @@ name: Verity
 # started headless with Verity, as a player's game: only stage 0 installed. A fake GitHub on loopback
 # (.github/scripts/fake_github.py) serves the core built from this commit at its fixed URL, and the probe (probe/) as the
 # only patch, so stage 0 and the core take their real download, verify and cache paths. The probe checks from inside
-# each game what the loader did (ProbeChecks). Forge 1.14.4, where no patch can load, must still start (Unsupported).
+# each game what the loader did (ProbeChecks).
 #
 # No account, token or secret anywhere, so pull requests, forks included, run it as is. Every game runs with the JaCoCo
 # agent; the coverage job merges it with the unit tests. Results reach the pull request through pr-report.yml, which
@@ -177,7 +177,7 @@ jobs:
   # uncovered; coverage-report is the unit tests' HTML. Report only: it never fails.
   coverage:
     name: Coverage
-    needs: [build, windows-tests, verity, unsupported]
+    needs: [build, windows-tests, verity]
     if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -380,46 +380,5 @@ jobs:
         if: always()
         with:
           name: games-${{ strategy.job-index }}-${{ runner.os }}
-          path: games/
-          if-no-files-found: warn
-
-  # Forge 1.14.4: ModLauncher 2 has no way to put a patch in the game's class loader, so the loader loads none there.
-  # It must still never break the game: the game passes if it runs without crashing (verity-unsupported.json).
-  unsupported:
-    name: Unsupported (Forge 1.14.4)
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: prometheus-loader
-          path: loader
-      - uses: actions/download-artifact@v8
-        with:
-          name: jacoco
-          path: jacoco
-      - run: .github/scripts/verity_profile.sh verity-unsupported.json
-      - name: Start the fake GitHub
-        shell: pwsh
-        run: ./.github/scripts/fake_github.ps1
-      - name: Run Verity
-        id: verity
-        uses: prometheusreengineering/verity@v1
-        with:
-          profile: verity-unsupported.json
-          report-dir: verity-unsupported-report
-      - name: Collect the results
-        if: always()
-        env:
-          REPORT: ${{ steps.verity.outputs.report-dir }}
-        run: .github/scripts/collect_games.sh "$REPORT" games
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: games-unsupported-${{ runner.os }}
           path: games/
           if-no-files-found: warn

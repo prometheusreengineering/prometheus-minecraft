@@ -9,7 +9,7 @@ Essential bring their own). In CI only stage 0 and the probe are installed, so:
   - Forge 1.8-1.12.2 (LaunchWrapper): <dir>/mixin-tweaker.jar, Mixin 0.7.11 (what 1.8.9 mods ship) with
     `TweakClass: org.spongepowered.asm.launch.MixinTweaker` in its manifest, so FML starts it from the mods folder.
     The published jar is signed and has no TweakClass; its signature files are left out, as a mod shading it does.
-  - Forge 1.15.x (ModLauncher, before Forge bundled Mixin in 1.16): <dir>/mixinbootstrap.jar, MixinBootstrap, the mod
+  - Forge 1.14.4 and 1.15.x (ModLauncher, before Forge bundled Mixin in 1.16): <dir>/mixinbootstrap.jar, MixinBootstrap, the mod
     players install for it.
 
 Forge 1.16+, NeoForge and Fabric ship Mixin. Only the standard library, so it runs on any runner.
