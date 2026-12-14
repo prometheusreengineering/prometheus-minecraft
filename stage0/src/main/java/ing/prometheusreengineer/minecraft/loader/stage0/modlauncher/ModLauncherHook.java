@@ -12,6 +12,8 @@ import org.spongepowered.asm.launch.MixinBootstrap;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
@@ -75,6 +77,30 @@ public class ModLauncherHook extends LegacyBase {
      * Mixin reads a config as soon as it's added, through the context class loader, and the jars only join the game's
      * class loader after the scan. So they're made visible there while it reads them.
      */
+    /**
+     * Registers a mixin config with the default environment. Mixin 0.8.7's {@code addConfiguration(String)} reads the
+     * config with no environment at all, and a config that names none then fails to load ("this.env is null"; Forge
+     * 1.21+). Its {@code addConfiguration(String, IMixinConfigSource)} uses the default environment instead. Older
+     * Mixin has only the first, which used the default itself. Found by reflection so stage 0 runs on both.
+     */
+    static void addConfiguration(Class<?> mixins, String config) throws Throwable {
+        Method register = mixins.getMethod("addConfiguration", String.class);
+        Object[] args = {config};
+        for (Method method : mixins.getMethods()) {
+            Class<?>[] types = method.getParameterTypes();
+            if (method.getName().equals("addConfiguration") && types.length == 2 && types[0] == String.class
+                    && types[1].getName().endsWith(".IMixinConfigSource")) {
+                register = method;
+                args = new Object[]{config, null};
+            }
+        }
+        try {
+            register.invoke(null, args);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
     private void addMixinConfigs() {
         List<URL> urls = new ArrayList<>();
         for (Path jar : jars) LegacyLocator.url(jar.toUri().toString()).ifPresent(urls::add);
@@ -83,7 +109,7 @@ public class ModLauncherHook extends LegacyBase {
         try {
             for (String config : mixinConfigs) {
                 try {
-                    Mixins.addConfiguration(config);
+                    addConfiguration(Mixins.class, config);
                 } catch (Throwable t) {
                     Stage0Log.error("mixin config " + config + ": could not register", t);
                 }

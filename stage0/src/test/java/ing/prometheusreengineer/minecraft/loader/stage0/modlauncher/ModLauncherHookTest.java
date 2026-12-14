@@ -126,4 +126,64 @@ class ModLauncherHookTest {
         assertTrue(ModLauncherHook.hasClass("cpw.mods.modlauncher.api.IModuleLayerManager"));
         assertFalse(ModLauncherHook.hasClass("cpw.mods.modlauncher.NoSuchClass"));
     }
+
+    /** Mixin before 0.8.7: only addConfiguration(String). */
+    public static class OldMixins {
+        static final List<String> added = new java.util.ArrayList<>();
+
+        public static void addConfiguration(String config) {
+            if (config.equals("broken")) throw new IllegalStateException("broken config");
+            added.add(config);
+        }
+    }
+
+    /** Mixin 0.8.7: the source overload, which uses the default environment. */
+    public static class NewMixins {
+        static final List<String> added = new java.util.ArrayList<>();
+
+        public static void addConfiguration(String config) {
+            throw new AssertionError("addConfiguration(String) has no environment on 0.8.7");
+        }
+
+        public static void addConfiguration(String config, org.spongepowered.asm.mixin.extensibility.IMixinConfigSource source) {
+            added.add(config + (source == null ? "" : " with a source"));
+        }
+
+        public static void addConfiguration(String config, String other) {
+            throw new AssertionError("not the source overload");
+        }
+
+        public static void addConfiguration(Integer config, org.spongepowered.asm.mixin.extensibility.IMixinConfigSource source) {
+            throw new AssertionError("not the source overload");
+        }
+
+        public static void addConfiguration(String config, String other, String third) {
+            throw new AssertionError("not the source overload");
+        }
+
+        public static void addConfigurations(String config, org.spongepowered.asm.mixin.extensibility.IMixinConfigSource source) {
+            throw new AssertionError("not addConfiguration");
+        }
+    }
+
+    @Test
+    void mixinBefore087TakesTheConfigAlone() throws Throwable {
+        OldMixins.added.clear();
+        ModLauncherHook.addConfiguration(OldMixins.class, "patch.mixins.json");
+        assertEquals(Collections.singletonList("patch.mixins.json"), OldMixins.added);
+    }
+
+    @Test
+    void mixin087GetsTheDefaultEnvironmentThroughTheSourceOverload() throws Throwable {
+        NewMixins.added.clear();
+        ModLauncherHook.addConfiguration(NewMixins.class, "patch.mixins.json");
+        assertEquals(Collections.singletonList("patch.mixins.json"), NewMixins.added);
+    }
+
+    @Test
+    void mixinsOwnFailureIsWhatsThrown() {
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> ModLauncherHook.addConfiguration(OldMixins.class, "broken"));
+        assertEquals("broken config", e.getMessage());
+    }
 }
