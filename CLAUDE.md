@@ -263,7 +263,7 @@ forks run it as is.
   whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
   `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
   minecraft-dawn, and all but `game_coverage.py` with minecraft-lib, jsonproxy (no games) and verity (no patch in its games): change them in all of
-  them.
+  them. assetviewer has `coverage_report.py`, `pr_report.py` and `pr-report.yml` too (not the `on:` block: it's a web app with its own CI).
 - **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
   the `build` job) in `loader/`, run `mixin_deps.py deps`, `fake_github.py loader` and `verity_profile.sh`, then
   `verity run verity.json --only <targets>`. Don't commit the rewritten `verity.json`.
