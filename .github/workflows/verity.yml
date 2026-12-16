@@ -375,6 +375,7 @@ jobs:
         shell: bash
         env:
           REPORT: ${{ steps.verity.outputs.report-dir }}
+          TARGETS: ${{ matrix.targets }}
         run: |
           .github/scripts/collect_games.sh "$REPORT" games
           echo '### What the games asked the fake GitHub' >> "$GITHUB_STEP_SUMMARY"
