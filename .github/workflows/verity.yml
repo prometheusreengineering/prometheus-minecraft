@@ -226,6 +226,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-1", "key": "relaunch"}'
       - name: "Collect launch 1"
         if: ${{ !cancelled() }}
         shell: bash
@@ -242,6 +244,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-2", "key": "relaunch"}'
       - name: "Collect launch 2"
         if: ${{ !cancelled() }}
         shell: bash
@@ -258,6 +262,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-3", "key": "relaunch"}'
       - name: "Collect launch 3"
         if: ${{ !cancelled() }}
         shell: bash
@@ -274,6 +280,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-4", "key": "relaunch"}'
       - name: "Collect launch 4"
         if: ${{ !cancelled() }}
         shell: bash
@@ -290,6 +298,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-5", "key": "relaunch"}'
       - name: "Collect launch 5"
         if: ${{ !cancelled() }}
         shell: bash
@@ -306,6 +316,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-6", "key": "relaunch"}'
       - name: "Collect launch 6"
         if: ${{ !cancelled() }}
         shell: bash
@@ -322,6 +334,8 @@ jobs:
         uses: prometheusreengineering/verity@v1
         with:
           profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-7", "key": "relaunch"}'
       - name: "Collect launch 7"
         if: ${{ !cancelled() }}
         shell: bash
