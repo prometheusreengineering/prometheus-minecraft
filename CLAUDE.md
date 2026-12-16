@@ -257,7 +257,7 @@ forks run it as is.
   the classes each game ran, `game_coverage.py`) by source line, over the three modules' source roots
   (stage0-legacy first, since its `LegacyBase` is the one the jar ships). So the hooks' Mixin calls, which no unit test
   can reach, are covered by the games.
-- **Reporting:** `pr-report.yml` (on `workflow_run`, so it only runs from `main`) posts the Tests, Games and Coverage
+- **Reporting:** `pr-report.yml` (on `workflow_run`, so it only runs from `main`) posts one embed per run to Discord's CI channel (`pr_report.py discord`, with the org secret `DISCORD_CI_WEBHOOK`; nothing without it) and the Tests, Games and Coverage
   check runs on the commit, with no pull request comments; a failing scheduled run keeps a "Daily Verity run failing"
   issue open, and `main` runs push the unit tests, Verity and coverage badges to the orphan `badges` branch. A merge
   whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
