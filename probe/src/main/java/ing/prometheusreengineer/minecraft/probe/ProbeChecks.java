@@ -31,7 +31,8 @@ import java.util.regex.Pattern;
  * <br>
  * The relaunch job starts a few games several times on one instance ({@code prometheus.probe.launch}): {@code fresh}
  * (the default, an empty prometheus folder), {@code cached} (the same release again), {@code update} (a new core and
- * probe), {@code offline} (the fake GitHub stopped) and {@code tampered} (the cached jars changed on disk). With
+ * probe), {@code offline} (the fake GitHub stopped), {@code tampered} (the cached jars changed on disk),
+ * {@code nodigest} (a new release without the asset digest) and {@code paths} (core.path and patch.&lt;repo&gt;.path). With
  * {@code prometheus.probe.extras}, patches.json also lists a patch that needs a newer core and one whose jar is broken.
  * Each launch checks what the loader should have done, and allows only the warnings that launch expects.
  * <br>
@@ -173,6 +174,28 @@ public final class ProbeChecks {
                                 && probeCached(cache, tag),
                         "expected 'minecraft-probe: cached ... changed, ignoring it' and 'minecraft-probe: downloaded' in loader.log");
                 allowed.add(" changed, ignoring it");
+                break;
+            case "nodigest":
+                check("stage 0 downloaded the new core",
+                        contains(stage0, " core: downloaded " + coreJar) && onlyJar(coreDir, sha256),
+                        "expected 'core: downloaded " + coreJar + "' in stage0.log and only that core in " + coreDir);
+                check("the core trusted the probe's release without a digest, with a warning",
+                        contains(loader, " minecraft-probe: release " + tag + " publishes no digest, trusting the download")
+                                && contains(loader, " minecraft-probe: downloaded prometheus-probe.jar (" + tag + ")")
+                                && probeCached(cache, tag),
+                        "expected 'minecraft-probe: release " + tag + " publishes no digest' and its download in loader.log");
+                allowed.add(" publishes no digest, trusting the download");
+                break;
+            case "paths":
+                check("stage 0 used core.path's jar and downloaded nothing",
+                        contains(stage0, " from core.path") && !contains(stage0, " core: downloaded "),
+                        "expected 'core: using ... from core.path' and no download in stage0.log");
+                check("the core used patch.minecraft-probe.path's jar and downloaded nothing",
+                        contains(loader, " minecraft-probe: using ") && contains(loader, " from patch.minecraft-probe.path")
+                                && !contains(loader, " minecraft-probe: downloaded "),
+                        "expected 'minecraft-probe: using ... from patch.minecraft-probe.path' and no probe download in loader.log");
+                // the extra patches still come from the fake GitHub, without digests
+                allowed.add(" publishes no digest, trusting the download");
                 break;
             default:
                 Verity.fail("the launch is known", "prometheus.probe.launch is " + launch);

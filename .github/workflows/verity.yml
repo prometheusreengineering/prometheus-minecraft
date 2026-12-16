@@ -177,8 +177,9 @@ jobs:
   # agent dumped as it ran them (game_coverage.py): the game's class loaders change their bytecode. The job summary
   # and the coverage-summary artifact hold the totals, the per-file table and the pull request's changed lines left
   # uncovered; coverage-report is the unit tests' HTML. Report only: it never fails.
-  # A few games started five times each on one instance (run.keepInstances), as a returning player's game: the cached
-  # core and probe up to date, a new release, GitHub unreachable, and cached jars changed on disk, with two extra
+  # A few games started seven times each on one instance (run.keepInstances), as a returning player's game: the cached
+  # core and probe up to date, a new release, GitHub unreachable, cached jars changed on disk, a release without its
+  # digest, and core.path and patch.<repo>.path naming local jars, with two extra
   # patches the core must skip (one needs a newer core, one is broken). .github/scripts/relaunch.sh sets up each launch;
   # the probe checks it (ProbeChecks, prometheus.probe.launch). One forge game per hook (LaunchWrapper, ModLauncher
   # before and after 9), NeoForge and Fabric, on Linux and Windows.
@@ -295,6 +296,38 @@ jobs:
         env:
           REPORT: ${{ steps.launch5.outputs.report-dir }}
         run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-5 "launch 5 tampered"
+      - name: "Launch 6: nodigest (a new release without its digest)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh nodigest
+      - name: "Run Verity: launch 6"
+        id: launch6
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+      - name: "Collect launch 6"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch6.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-6 "launch 6 nodigest"
+      - name: "Launch 7: paths (core.path and patch.minecraft-probe.path)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh paths
+      - name: "Run Verity: launch 7"
+        id: launch7
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+      - name: "Collect launch 7"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch7.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-7 "launch 7 paths"
       - name: Collect the coverage
         if: always()
         shell: bash

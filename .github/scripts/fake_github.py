@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Serves what the loader asks GitHub for, on the loopback address, for the in-game checks.
 
-  fake_github.py <dir> [--port 47900] [--tag ci] [--variant <n>] [--extras] [--log <file>]
+  fake_github.py <dir> [--port 47900] [--tag ci] [--variant <n>] [--extras] [--no-digest] [--log <file>]
 
 <dir> holds prometheus-core.jar, prometheus-probe.jar and patches.json. The games point the loader here with
 -Dprometheus.core.url, patches.url, github.api and github.web (.github/scripts/verity_profile.sh), so stage 0 and the
@@ -24,6 +24,8 @@ For the relaunch job (a game started several times on one instance):
     the build's: a new release, as stage 0 and the core see it. With --tag, the probe's release is a new tag too.
   - --extras adds two patches to patches.json, both targeting stage 0 like the probe: probe-future (minCore 99.0.0, so
     the core skips it) and probe-broken (its release's jar isn't a jar, so loading it fails and the others still load).
+  - --no-digest leaves the asset's digest out of the release JSON, as on releases made before GitHub added it: the core
+    trusts the download, with a warning.
 
 Only the standard library, so it runs on any runner. Stdlib's server modeled on the loader's two Java fakes
 (stage0/src/test/.../FakeGitHub.java, core/src/test/.../FakeGitHub.java).
@@ -68,7 +70,7 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def make_handler(folder, tag, base, log, variant=None, extras=False):
+def make_handler(folder, tag, base, log, variant=None, extras=False, digest=True):
     core = os.path.join(folder, CORE)
     probe = os.path.join(folder, PROBE_JAR)
     if variant:
@@ -101,16 +103,14 @@ def make_handler(folder, tag, base, log, variant=None, extras=False):
 
     def release_json(repo):
         name, path = releases[repo]
-        return {
-            "tag_name": tag,
-            "name": tag,
-            "assets": [{
-                "name": name,
-                "browser_download_url": "%s/%s/%s/releases/download/%s/%s" % (base, OWNER, repo, quote(tag), name),
-                "digest": "sha256:" + sha256(path),
-                "content_type": "application/java-archive",
-            }],
+        asset = {
+            "name": name,
+            "browser_download_url": "%s/%s/%s/releases/download/%s/%s" % (base, OWNER, repo, quote(tag), name),
+            "content_type": "application/java-archive",
         }
+        if digest:
+            asset["digest"] = "sha256:" + sha256(path)
+        return {"tag_name": tag, "name": tag, "assets": [asset]}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "FakeGitHub/1"
@@ -186,6 +186,7 @@ def main(argv):
     parser.add_argument("--tag", default="ci")
     parser.add_argument("--variant")
     parser.add_argument("--extras", action="store_true")
+    parser.add_argument("--no-digest", dest="digest", action="store_false")
     parser.add_argument("--log")
     args = parser.parse_args(argv)
     for name in (CORE, PROBE_JAR, "patches.json"):
@@ -193,9 +194,10 @@ def main(argv):
             parser.error("no %s in %s" % (name, args.folder))
     log = open(args.log, "a", encoding="utf-8") if args.log else sys.stdout
     base = "http://127.0.0.1:%d" % args.port
-    handler = make_handler(args.folder, args.tag, base, log, args.variant, args.extras)
+    handler = make_handler(args.folder, args.tag, base, log, args.variant, args.extras, args.digest)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-    log.write("serving %s on %s, tag %s, variant %s, extras %s\n" % (args.folder, base, args.tag, args.variant, args.extras))
+    log.write("serving %s on %s, tag %s, variant %s, extras %s, digest %s\n"
+              % (args.folder, base, args.tag, args.variant, args.extras, args.digest))
     log.flush()
     server.serve_forever()
 
