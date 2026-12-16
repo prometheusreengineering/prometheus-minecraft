@@ -1,0 +1,4 @@
+# Copied into every Forge and NeoForge game before it starts (verity.json's files). Without it, Forge creates this file
+# on the first start and its file watcher reloads it while Forge is still filling in the keys it misses, which can
+# crash the game with a ConcurrentModificationException in FMLConfig. With the file there, Forge fills it in and saves
+# it once, so nothing is reloaded under it. Empty on purpose: Forge adds every key with its default.
