@@ -80,7 +80,7 @@ Remove the arguments afterwards, or the loader keeps loading those jars.
 
 ### Releasing
 
-Write the release notes in `.github/release-notes/v<version>.md`, bump the version in `pom.xml`, commit, then push a tag
+Write the release notes in `.github/release-notes/v<version>.md` (in [the pattern every release follows](https://github.com/prometheusreengineering/.github/blob/main/RELEASE_NOTES.md)), bump the version in `pom.xml`, commit, then push a tag
 like `v2.0.3`. The release workflow builds and tests that version (the tag sets it, `-minecraft` for stage 0) and
 creates the GitHub release with all three files: the stage 0 jar, `prometheus-core.jar` and
 `prometheus-core.jar.sha256`, and those notes (GitHub's generated ones if the file is missing).
