@@ -248,6 +248,20 @@ forks run it as is.
     loader, reads `stage0.log`, `loader.log` and the caches (which hook fired, the core and the probe downloaded and
     verified, no WARN or ERROR line), lets the game run on for `prometheus.probe.runSec` (60 s), then dumps coverage
     and finishes. Verity isolates each game's home, so each has its own prometheus folder.
+  - **Relaunch:** the `relaunch` job starts five games (Forge 1.8.9, 1.16.5 and 1.20.1, NeoForge and Fabric 1.21.1) seven
+    times each on one instance (`run.keepInstances`), on Linux and Windows. `relaunch.sh <launch>` restarts the fake
+    GitHub as each launch needs and writes `verity-relaunch.json`; `ProbeChecks` checks the launch it's told
+    (`prometheus.probe.launch`) and allows only that launch's warnings:
+    - `fresh` downloads, and `cached` finds everything up to date;
+    - `update` gets a new release (`--tag ci2 --variant 2`) and deletes the old jars;
+    - `offline` uses the cache with the fake stopped;
+    - `tampered` re-downloads cached jars that were changed on disk;
+    - `nodigest` gets a release without the asset digest (`--no-digest`);
+    - `paths` gets `core.path` and `patch.minecraft-probe.path` pointing at the build's jars.
+
+    Every launch also lists two extra patches (`--extras`): one needing core 99.0.0, which is skipped, and a broken
+    one, which fails to load while the probe still loads. `relaunch_collect.sh` labels each launch's results
+    `<target> launch N <name>`.
   - The loader never brings Mixin; on Forge a mod does. Forge 1.8-1.12.2, 1.14.4 and 1.15.x have none of their own,
     so `.github/scripts/mixin_deps.py` adds a Mixin 0.7.11 jar with `TweakClass: MixinTweaker` (as 1.8.9 mods ship
     it) and MixinBootstrap, the mod players install on 1.14.4 and 1.15. Forge bundles Mixin from 1.16.
@@ -265,7 +279,7 @@ forks run it as is.
   issue open, and `main` runs push the unit tests, Verity and coverage badges to the orphan `badges` branch. A merge
   whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
   `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
-  minecraft-dawn, and all but `game_coverage.py` with minecraft-lib, jsonproxy (no games) and verity (no patch in its games): change them in all of
+  minecraft-dawn, and all but `game_coverage.py` with minecraft-lib and jsonproxy (no games), while verity has `game_coverage.py` too (for its sample mod's verity-api): change them in all of
   them. assetviewer has `coverage_report.py`, `pr_report.py` and `pr-report.yml` too (not the `on:` block: it's a web app with its own CI).
 - **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
   the `build` job) in `loader/`, run `mixin_deps.py deps`, `fake_github.py loader` and `verity_profile.sh`, then
@@ -307,4 +321,6 @@ means no core updates. Users only need a new stage 0 jar when stage 0 itself cha
 - CI runs the fixed-URL core download in game only against `fake_github.py`, which copies GitHub's redirects. Nothing
   in CI downloads from a real release (the patches' CI passes `core.path` and runs offline), so check a new release's
   assets by hand.
+- The relaunch job covers a few games, one per hook; a cache or update bug on one version only would show there only
+  if that version's hook differs.
 - The full list, and the reasoning behind the design: [docs/ROADMAP.md](docs/ROADMAP.md).

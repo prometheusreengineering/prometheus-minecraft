@@ -177,9 +177,190 @@ jobs:
   # agent dumped as it ran them (game_coverage.py): the game's class loaders change their bytecode. The job summary
   # and the coverage-summary artifact hold the totals, the per-file table and the pull request's changed lines left
   # uncovered; coverage-report is the unit tests' HTML. Report only: it never fails.
+  # A few games started seven times each on one instance (run.keepInstances), as a returning player's game: the cached
+  # core and probe up to date, a new release, GitHub unreachable, cached jars changed on disk, a release without its
+  # digest, and core.path and patch.<repo>.path naming local jars, with two extra
+  # patches the core must skip (one needs a newer core, one is broken). .github/scripts/relaunch.sh sets up each launch;
+  # the probe checks it (ProbeChecks, prometheus.probe.launch). One forge game per hook (LaunchWrapper, ModLauncher
+  # before and after 9), NeoForge and Fabric, on Linux and Windows.
+  relaunch:
+    name: Relaunch ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [Linux, Windows]
+    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    env:
+      RELAUNCH_TARGETS_JSON: >-
+        [{"minecraft": "1.8.9", "loader": "forge"}, {"minecraft": "1.16.5", "loader": "forge"},
+         {"minecraft": "1.20.1", "loader": "forge"}, {"minecraft": "1.21.1", "loader": "neoforge"},
+         {"minecraft": "1.21.1", "loader": "fabric"}]
+      TARGETS: 1.8.9-forge,1.16.5-forge,1.20.1-forge,1.21.1-neoforge,1.21.1-fabric
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: prometheus-loader
+          path: loader
+      - uses: actions/download-artifact@v8
+        with:
+          name: deps
+          path: deps
+      - uses: actions/download-artifact@v8
+        with:
+          name: jacoco
+          path: jacoco
+      - shell: bash
+        run: .github/scripts/verity_profile.sh
+      - name: "Launch 1: fresh (an empty prometheus folder)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh fresh
+      - name: "Run Verity: launch 1"
+        id: launch1
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-1", "key": "relaunch"}'
+      - name: "Collect launch 1"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch1.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-1 "launch 1 fresh"
+      - name: "Launch 2: cached (the same release again)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh cached
+      - name: "Run Verity: launch 2"
+        id: launch2
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-2", "key": "relaunch"}'
+      - name: "Collect launch 2"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch2.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-2 "launch 2 cached"
+      - name: "Launch 3: update (a new release)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh update
+      - name: "Run Verity: launch 3"
+        id: launch3
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-3", "key": "relaunch"}'
+      - name: "Collect launch 3"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch3.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-3 "launch 3 update"
+      - name: "Launch 4: offline (GitHub unreachable)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh offline
+      - name: "Run Verity: launch 4"
+        id: launch4
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-4", "key": "relaunch"}'
+      - name: "Collect launch 4"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch4.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-4 "launch 4 offline"
+      - name: "Launch 5: tampered (the cached jars changed on disk)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh tampered
+      - name: "Run Verity: launch 5"
+        id: launch5
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-5", "key": "relaunch"}'
+      - name: "Collect launch 5"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch5.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-5 "launch 5 tampered"
+      - name: "Launch 6: nodigest (a new release without its digest)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh nodigest
+      - name: "Run Verity: launch 6"
+        id: launch6
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-6", "key": "relaunch"}'
+      - name: "Collect launch 6"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch6.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-6 "launch 6 nodigest"
+      - name: "Launch 7: paths (core.path and patch.minecraft-probe.path)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: .github/scripts/relaunch.sh paths
+      - name: "Run Verity: launch 7"
+        id: launch7
+        if: ${{ !cancelled() }}
+        uses: prometheusreengineering/verity@v1
+        with:
+          profile: verity-relaunch.json
+          # its own artifact names (several runs in one job), and one cache key for every launch
+          job: '{"mode": "run", "targets": "${{ env.TARGETS }}", "name": "relaunch-${{ matrix.os }}-launch-7", "key": "relaunch"}'
+      - name: "Collect launch 7"
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          REPORT: ${{ steps.launch7.outputs.report-dir }}
+        run: .github/scripts/relaunch_collect.sh "$REPORT" games/launch-7 "launch 7 paths"
+      - name: Collect the coverage
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p games
+          if [ -f coverage/game.exec ]; then cp coverage/game.exec games/; else echo "::warning::No game wrote coverage data"; fi
+          if [ -d coverage/classes ]; then cp -r coverage/classes games/; fi
+          echo '### What the games asked the fake GitHub' >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; tail -n 300 fake-github.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: games-relaunch-${{ matrix.os }}
+          path: games/
+          if-no-files-found: warn
+
   coverage:
     name: Coverage
-    needs: [build, windows-tests, verity]
+    needs: [build, windows-tests, verity, relaunch]
     if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
