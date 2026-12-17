@@ -251,6 +251,9 @@ forks run it as is.
   - The loader never brings Mixin; on Forge a mod does. Forge 1.8-1.12.2, 1.14.4 and 1.15.x have none of their own,
     so `.github/scripts/mixin_deps.py` adds a Mixin 0.7.11 jar with `TweakClass: MixinTweaker` (as 1.8.9 mods ship
     it) and MixinBootstrap, the mod players install on 1.14.4 and 1.15. Forge bundles Mixin from 1.16.
+  - Every Forge and NeoForge game from 1.13 starts with an empty `config/fml.toml` (`.github/verity/fml.toml`).
+    Without one, Forge creates it on the first start and its file watcher reloads it while Forge is still adding the
+    keys it misses, which sometimes crashed 1.16.1 with a `ConcurrentModificationException` in `FMLConfig`.
 - **Coverage:** every game runs with the JaCoCo agent (`includes=ing.prometheusreengineer.minecraft.loader.*`, so not
   the probe or minecraft-lib), and the probe dumps it before `Verity.finish()`. The `coverage` job merges the unit
   tests (each module's `jacoco.exec` against its classes; stage0's stub `LegacyBase` left out) with the games (against

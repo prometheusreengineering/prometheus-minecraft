@@ -14,6 +14,9 @@
     { "path": "deps/mixin-tweaker.jar", "match": "always", "loaders": ["forge"], "minecraft": "<=1.12.2" },
     { "path": "deps/mixinbootstrap.jar", "match": "always", "loaders": ["forge"], "minecraft": ">=1.14.4 <1.16" }
   ],
+  "files": [
+    { "from": ".github/verity/fml.toml", "to": "config/fml.toml", "loaders": ["forge", "neoforge"], "minecraft": ">=1.13" }
+  ],
   "jvm": {
     "memoryMb": 2048,
     "args": [
