@@ -19,12 +19,13 @@ Download `prometheus-<version>-minecraft.jar` from the
 That's all: the patches themselves aren't for you to download. At each start the loader checks which clients are
 installed and loads their patch:
 
-| Patch                                                                                 | For                  |
-|:--------------------------------------------------------------------------------------|----------------------|
-| [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar)         | Lunar Client         |
-| [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential) | Essential Mod        |
-| [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)           | Dawn (Feather)       |
-| [minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus)   | PolyPlus (OneClient) |
+| Patch                                                                                   | For                  |
+|:----------------------------------------------------------------------------------------|----------------------|
+| [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar)           | Lunar Client         |
+| [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential)   | Essential Mod        |
+| [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)             | Dawn (Feather)       |
+| [minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus)     | PolyPlus (OneClient) |
+| [minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient) | LabyMod              |
 
 ## Features
 
@@ -84,12 +85,12 @@ The loader keeps its files in one folder, shared by every instance and launcher:
 
 To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside it:
 
-| File                                         | What it holds                                                 |
-|:---------------------------------------------|---------------------------------------------------------------|
-| `logs/stage0.log`, `logs/loader.log`         | What the loader did. Attach them to bug reports.              |
-| `logs/<patch>.log`                           | What each patch did, e.g. `lunar.log`.                        |
-| `cache/`                                     | The core, the patches and `patches.json`, as last downloaded. |
-| `lunar/`, `essential/`, `dawn/`, `polyplus/` | Each patch's own files.                                       |
+| File                                                        | What it holds                                                 |
+|:------------------------------------------------------------|---------------------------------------------------------------|
+| `logs/stage0.log`, `logs/loader.log`                        | What the loader did. Attach them to bug reports.              |
+| `logs/<patch>.log`                                          | What each patch did, e.g. `lunar.log`.                        |
+| `cache/`                                                    | The core, the patches and `patches.json`, as last downloaded. |
+| `lunar/`, `essential/`, `dawn/`, `polyplus/`, `labyclient/` | Each patch's own files.                                       |
 
 ## Settings
 

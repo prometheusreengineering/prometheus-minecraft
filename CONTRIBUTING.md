@@ -48,14 +48,16 @@ section of [CLAUDE.md](CLAUDE.md) explains how it works and how to run it locall
 The patches' CI ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
 [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
 [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn),
-[minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus)) starts every game with the loader's
+[minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus),
+[minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient)) starts every game with the loader's
 latest release. To try a loader change in all of them before releasing it, start their test workflow by hand with
 `loader_ref` set to your branch.
 
 ### Running it in game
 
 1. Put your `stage0/target/prometheus-<version>-minecraft.jar` in a game's `mods` folder, with the client a patch is
-   for (Lunar Client, Essential, Dawn or PolyPlus).
+   for (Lunar Client, Essential, Dawn, PolyPlus or
+   LabyMod).
 2. Add this JVM argument, so stage 0 starts your core instead of downloading the released one:
    ```
    -Dprometheus.core.path=<this repo>/core/target/prometheus-core.jar
@@ -100,6 +102,12 @@ prefer adding fields.
     "repositoryName": "" // name of the github repository (used to download the patch from release)
 }
 ```
+
+- The core loads a `classPaths` class to check it's there, before any patch is registered: never name a class the
+  patch's mixins target, or it loads without them.
+- Give the patch jar an `Automatic-Module-Name` without dots (`prometheus_labyclient`) if it can run in LabyMod on
+  Forge or NeoForge: LabyMod puts that name in the mixin handlers' method names, and a dot there is an illegal method
+  name that crashes the game.
 
 ### AI
 
