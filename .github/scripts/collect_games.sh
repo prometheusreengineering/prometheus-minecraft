@@ -14,7 +14,7 @@ report="$(cygpath -u "$report" 2>/dev/null || echo "$report")"
 if [ -n "$report" ] && [ -f "$report/junit.xml" ]; then cp "$report/junit.xml" "$out/"; else echo "::warning::Verity wrote no junit.xml"; fi
 if [ -n "${TARGETS:-}" ]; then
   py=python3; [ "${RUNNER_OS:-}" = Windows ] && py=python
-  "$py" -I .github/scripts/pr_report.py missing-games --junit "$out/junit.xml" --games "$TARGETS" || true
+  "$py" -I "$PROMETHEUS_CI/pr_report.py" missing-games --junit "$out/junit.xml" --games "$TARGETS" || true
 fi
 if [ -f coverage/game.exec ]; then cp coverage/game.exec "$out/"; else echo "::warning::No game wrote coverage data"; fi
 if [ -d coverage/classes ]; then cp -r coverage/classes "$out/"; fi

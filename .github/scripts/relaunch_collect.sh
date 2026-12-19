@@ -14,5 +14,5 @@ else
   echo "::warning::Verity wrote no junit.xml for $label"
 fi
 py=python3; [ "${RUNNER_OS:-}" = Windows ] && py=python
-"$py" -I .github/scripts/pr_report.py missing-games --junit "$out/junit.xml" --games "$TARGETS" --label "$label" || true
+"$py" -I "$PROMETHEUS_CI/pr_report.py" missing-games --junit "$out/junit.xml" --games "$TARGETS" --label "$label" || true
 exit 0
