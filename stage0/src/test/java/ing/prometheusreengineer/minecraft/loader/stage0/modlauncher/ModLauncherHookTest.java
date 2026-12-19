@@ -124,6 +124,27 @@ class ModLauncherHookTest {
     }
 
     @Test
+    void labyModRegistersThePatchesMixinConfigsItself() throws IOException {
+        StackTraceElement hook = new StackTraceElement(ModLauncherHook.class.getName(), "completeScan", null, 144);
+        StackTraceElement labyForge = new StackTraceElement(
+                "net.labymod.addons.labyforge.core.modern.fml.FmlBootstrap", "discover", null, 181);
+        StackTraceElement forge = new StackTraceElement("cpw.mods.modlauncher.TransformationServicesHandler",
+                "runScanningTransformationServices", null, 100);
+        assertTrue(ModLauncherHook.calledByLabyMod(new StackTraceElement[]{hook, labyForge}));
+        assertFalse(ModLauncherHook.calledByLabyMod(new StackTraceElement[]{hook, forge}));
+        assertFalse(ModLauncherHook.calledByLabyMod(new Throwable().getStackTrace()));
+
+        // without a running game Mixin refuses the config, so only a registration attempt logs an error
+        ModLauncherHook.layered = true;
+        ModLauncherHook loaded = loaded();
+        Path log = folder.resolve("logs").resolve("stage0.log");
+        loaded.addMixinConfigs(new StackTraceElement[]{hook, labyForge});
+        assertFalse(TestSupport.read(log).contains("could not register"));
+        loaded.addMixinConfigs(new StackTraceElement[]{hook, forge});
+        assertTrue(TestSupport.read(log).contains("mixin config patch.mixins.json: could not register"));
+    }
+
+    @Test
     void modLauncher9Check() {
         assertTrue(ModLauncherHook.hasClass("cpw.mods.modlauncher.api.IModuleLayerManager"));
         assertFalse(ModLauncherHook.hasClass("cpw.mods.modlauncher.NoSuchClass"));

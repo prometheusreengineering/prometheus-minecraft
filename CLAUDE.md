@@ -102,7 +102,9 @@ GitHub release of each patch repo: the patch jar
   module essential", Forge 1.18.2).
   - Nothing reads the patches' own `MixinConfigs` there (they aren't mods), so `completeScan` registers the configs,
     with the jars on the context class loader while Mixin reads them. It never calls `MixinBootstrap.init()`: Mixin
-    is a ModLauncher service there, and the call crashes on Java 21.
+    is a ModLauncher service there, and the call crashes on Java 21. Inside LabyMod, labyforge runs the services
+    itself and registers the `MixinConfigs` of every jar `completeScan` returns (`FmlBootstrap.addMixinConfigs`), and
+    its Mixin can't read them yet when stage 0 would, so stage 0 skips them when a `net.labymod.` class called it.
   - `ModLauncherHook.layered` (`IModuleLayerManager` exists) picks between this and the 2-8 route, which still
     registers from `initialize`.
 - **Mixin 0.8.7** (Forge 1.21+) reads a config added with `addConfiguration(String)` with no environment, and one that

@@ -140,9 +140,26 @@ public class ModLauncherHook extends LegacyBase {
     @Override
     public List<ITransformationService.Resource> completeScan(IModuleLayerManager layerManager) {
         if (!active) return Collections.emptyList();
-        // nothing reads the jars' own MixinConfigs: they aren't mods (checked on Forge 1.18.2)
-        addMixinConfigs();
+        // nothing reads the jars' own MixinConfigs: they aren't mods (checked on Forge 1.18.2). LabyMod does.
+        addMixinConfigs(new Throwable().getStackTrace());
         return ModernResources.of(jars);
+    }
+
+    void addMixinConfigs(StackTraceElement[] caller) {
+        if (!calledByLabyMod(caller)) addMixinConfigs();
+    }
+
+    /**
+     * LabyMod's Forge addon (labyforge) runs the transformation services itself, and then registers the MixinConfigs
+     * of every jar {@link #completeScan} returned (its {@code FmlBootstrap.addMixinConfigs}, LabyMod 4.2). Its Mixin
+     * reads configs through its own class loader, which can't see the jars yet when stage 0 would register them, so
+     * stage 0 leaves that to LabyMod there instead of failing first. labyneoforge doesn't call this hook.
+     */
+    static boolean calledByLabyMod(StackTraceElement[] stack) {
+        for (StackTraceElement frame : stack) {
+            if (frame.getClassName().startsWith("net.labymod.")) return true;
+        }
+        return false;
     }
 
     /**
