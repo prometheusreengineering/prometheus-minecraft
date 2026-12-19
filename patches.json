@@ -31,5 +31,12 @@
             "org.polyfrost.polyplus.PolyPlusPreLaunch"
         ],
         "repositoryName": "minecraft-polyplus"
+    },
+    {
+        "name": "LabyMod",
+        "classPaths": [
+            "net.labymod.api.Laby"
+        ],
+        "repositoryName": "minecraft-labyclient"
     }
 ]

@@ -140,7 +140,8 @@ GitHub release of each patch repo: the patch jar
 - **Never write over a jar that may be open.** Another running game keeps the jar open, and Windows then refuses to
   replace it. Download to a new name, and delete old jars one at a time, best effort.
 - **`patches.json` is read from `main` by every installed core.** One entry per patch repo: `name`, `classPaths` (any
-  one present means the target is installed) and `repositoryName` (`Patch`). Optional: `project` (the patch's folder
+  one present means the target is installed; the core loads it with `Class.forName`, so never a class the patch's mixins
+  target) and `repositoryName` (`Patch`). Optional: `project` (the patch's folder
   and log name, default the repo name without `minecraft-`) and `minCore` (the oldest core the patch works with; older
   cores skip it). Loaders from before stage 0 are not
   supported anymore: they expected `classPath` as a single string. A format change breaks every core older than it,
