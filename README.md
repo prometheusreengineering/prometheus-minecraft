@@ -42,12 +42,14 @@ installed and loads their patch:
 | Forge    | 1.8–1.12.2, 1.14.4+ |
 | NeoForge | 1.20.2+             |
 | Fabric   | 1.16.5+             |
+| Ornithe  | 1.7.10–1.14.4       |
 
 Every release version in these ranges is started in game with the loader every day: all of them on Linux, the newest
 of each line on Windows.
 
 The loader doesn't bring Mixin. Forge 1.8–1.12.2, 1.14.4 and 1.15 don't have it, so patches load there only when a mod
-that brings it is installed, such as MixinBootstrap on 1.14.4 and 1.15. Forge 1.16+, NeoForge and Fabric ship it.
+that brings it is installed, such as MixinBootstrap on 1.14.4 and 1.15. Forge 1.16+, NeoForge, Fabric and Ornithe
+ship it.
 
 ### How it hooks in
 
