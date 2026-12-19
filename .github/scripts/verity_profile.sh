@@ -11,7 +11,7 @@
 # With jacoco/jacocoagent.jar present (the verity job downloads it), every game also runs with the JaCoCo agent,
 # measuring the loader's classes (stage 0 and the core, not the probe or minecraft-lib) into coverage/game.exec; the
 # probe writes it before Verity stops the game. The game's class loaders change the bytecode, so the agent keeps the
-# classes as each game ran them in coverage/classes: the data only matches those (.github/scripts/game_coverage.py).
+# classes as each game ran them in coverage/classes: the data only matches those ("$PROMETHEUS_CI/game_coverage.py").
 set -euo pipefail
 
 profile="${1:-verity.json}"

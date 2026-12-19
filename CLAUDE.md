@@ -277,10 +277,7 @@ forks run it as is.
 - **Reporting:** `pr-report.yml` (on `workflow_run`, so it only runs from `main`) posts one embed per run to Discord's CI channel (`pr_report.py discord`, with the org secret `DISCORD_CI_WEBHOOK`; nothing without it) and the Tests, Games and Coverage
   check runs on the commit, with no pull request comments; a failing scheduled run keeps a "Daily Verity run failing"
   issue open, and `main` runs push the unit tests, Verity and coverage badges to the orphan `badges` branch. A merge
-  whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py`, `pr_report.py`,
-  `pr-report.yml` and the `on:`/`duplicates` block are shared with minecraft-lunar, minecraft-essential and
-  minecraft-dawn, and all but `game_coverage.py` with minecraft-lib and jsonproxy (no games), while verity has `game_coverage.py` too (for its sample mod's verity-api): change them in all of
-  them. assetviewer has `coverage_report.py`, `pr_report.py` and `pr-report.yml` too (not the `on:` block: it's a web app with its own CI).
+  whose code a successful run already tested skips every job (`duplicates`). `coverage_report.py`, `game_coverage.py` and `pr_report.py` (the `ci` action), the `duplicates` step (`skip-duplicates`) and what `pr-report.yml` does (`report.yml`) come from [prometheusreengineering/.github](https://github.com/prometheusreengineering/.github): change them there, never here. The `paths-ignore` list is the standard one in its GUIDELINES.md.
 - **Locally:** `mvn package`, put stage 0, `prometheus-core.jar`, `prometheus-probe.jar` and the CI `patches.json` (see
   the `build` job) in `loader/`, run `mixin_deps.py deps`, `fake_github.py loader` and `verity_profile.sh`, then
   `verity run verity.json --only <targets>`. Don't commit the rewritten `verity.json`.
