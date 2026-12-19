@@ -24,5 +24,12 @@
             "net.digitalingot.loader.chain.ChainEntrypoint"
         ],
         "repositoryName": "minecraft-dawn"
+    },
+    {
+        "name": "PolyPlus (OneClient)",
+        "classPaths": [
+            "org.polyfrost.polyplus.PolyPlusPreLaunch"
+        ],
+        "repositoryName": "minecraft-polyplus"
     }
 ]

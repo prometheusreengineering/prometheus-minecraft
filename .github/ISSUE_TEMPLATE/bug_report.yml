@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting! If the patch loads but something in it doesn't work (a cosmetic, an outfit, ...), report
-        it on that patch's repo instead: minecraft-lunar, minecraft-essential or minecraft-dawn.
+        it on that patch's repo instead: minecraft-lunar, minecraft-essential, minecraft-dawn or minecraft-polyplus.
   - type: textarea
     id: what
     attributes:
@@ -19,7 +19,7 @@ body:
     attributes:
       label: Client
       multiple: true
-      options: [Lunar Client, Essential Mod, Dawn (Feather)]
+      options: [Lunar Client, Essential Mod, Dawn (Feather), PolyPlus (OneClient)]
     validations:
       required: true
   - type: input
