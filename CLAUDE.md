@@ -235,8 +235,8 @@ forks run it as is.
 - **Unit tests:** `mvn -B verify` (the tests and every module's coverage minimum) on Linux (`build`) and Windows
   (`windows-tests`), on JDK 25.
 - **Every release version in game**, with [Verity](https://github.com/prometheusreengineering/verity): Forge 1.8-1.12.2
-  and 1.14.4+, every NeoForge and Fabric 1.16.5+ on Linux, the newest patch of each line on Windows (`verity.json`).
-  Verity's plan job splits them into shards.
+  and 1.14.4+, every NeoForge, Fabric 1.16.5+ and Ornithe 1.7.10-1.14.4 (Fabric Loader on old versions) on Linux, the
+  newest patch of each line on Windows (`verity.json`). Verity's plan job splits them into shards.
   - Only stage 0 is installed, as players do. `.github/scripts/fake_github.py` serves what the loader asks GitHub for
     on 127.0.0.1:47900, from the `build` job's `loader/`: the core built from this commit at its fixed URL, through
     GitHub's two redirects, `patches.json` listing only the probe, and the probe as the latest release (tag `ci`) of
