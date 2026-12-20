@@ -8,6 +8,10 @@ import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -134,15 +138,80 @@ class FabricHookTest {
      */
     public static class FakeEnvironment {
         final FakeTransformer transformer = new FakeTransformer();
+        Object active = transformer;
 
         public Object getActiveTransformer() {
-            return transformer;
+            return active;
         }
     }
 
-    static class FakeTransformer {
+    static class FakeTransformer extends NoTransformer {
         @SuppressWarnings("unused") //read by reflection
         private final FakeProcessor processor = new FakeProcessor();
+    }
+
+    /**
+     * Another mod's transformer around others, as LibJF's AsmTransformer.
+     */
+    @SuppressWarnings({"unused", "FieldCanBeLocal"}) //read by reflection
+    static class FakeWrapper extends NoTransformer {
+        private final String name = "wrapper";
+        private final IMixinTransformer missing = null;
+        private IMixinTransformer delegate;
+
+        FakeWrapper(IMixinTransformer delegate) {
+            this.delegate = delegate;
+        }
+    }
+
+    /**
+     * IMixinTransformer's methods, none of which stage 0 calls.
+     */
+    abstract static class NoTransformer implements IMixinTransformer {
+        @Override
+        public void audit(MixinEnvironment environment) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<String> reload(String mixinClass, ClassNode classNode) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public byte[] transformClassBytes(String name, String transformedName, byte[] basicClass) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public byte[] transformClass(MixinEnvironment environment, String name, byte[] classBytes) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public byte[] generateClass(MixinEnvironment environment, String name) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public IExtensionRegistry getExtensions() {
+            throw new UnsupportedOperationException();
+        }
     }
 
     static class FakeProcessor {
@@ -195,6 +264,27 @@ class FabricHookTest {
         String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
         assertEquals(1, environment.transformer.processor.selected.size());
         assertTrue(log.contains("mixin configs: could not select the patches' ones"), log);
+    }
+
+    @Test
+    void looksInsideOtherModsTransformers() {
+        FakeEnvironment environment = new FakeEnvironment();
+        environment.active = new FakeWrapper(new FakeWrapper(environment.transformer));
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
+        assertEquals(1, environment.transformer.processor.selected.size());
+        assertTrue(log.isEmpty(), log);
+    }
+
+    @Test
+    void transformersAroundNothingAreOnlyLogged() {
+        FakeEnvironment environment = new FakeEnvironment();
+        FakeWrapper circular = new FakeWrapper(null);
+        circular.delegate = new FakeWrapper(circular);
+        environment.active = circular;
+        String log = console(() -> FabricHook.selectNewConfigs(() -> 1, () -> environment));
+        assertTrue(environment.transformer.processor.selected.isEmpty());
+        assertTrue(log.contains("mixin configs: could not select the patches' ones"), log);
+        assertTrue(log.contains("FakeWrapper or a transformer it wraps"), log);
     }
 
     @Test
