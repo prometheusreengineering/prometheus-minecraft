@@ -24,7 +24,7 @@ Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/
 
 ### Building and testing
 
-Use JDK 21+ (CI uses 25): the platform APIs we compile against (modern Forge, NeoForge) are newer class files.
+Use JDK 25, which CI uses too: the tests are compiled for it.
 Everything still targets Java 8, and the build checks it: a call to API newer than Java 8 fails to compile.
 
 1. Only for an unreleased [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib): `mvn install` in
