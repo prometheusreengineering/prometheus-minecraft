@@ -9,7 +9,7 @@
     <!-- also in every module's <parent> -->
     <version>2.1.1</version>
     <packaging>pom</packaging>
-    <description>The Prometheus' loader for Minecraft.</description>
+    <description>The Prometheus loader for Minecraft.</description>
 
     <!--
         stage0-legacy: the ModLauncher 2-8 half of the transformation service (see stage0's ModLauncherHook)

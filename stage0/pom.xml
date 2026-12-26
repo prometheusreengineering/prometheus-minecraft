@@ -13,7 +13,7 @@
     <!-- the jar users install: prometheus-<version>-minecraft.jar, as before stage 0 -->
     <artifactId>prometheus</artifactId>
     <version>2.1.1-minecraft</version>
-    <description>The Prometheus' loader for Minecraft.</description>
+    <description>The Prometheus loader for Minecraft.</description>
 
     <properties>
         <!--
