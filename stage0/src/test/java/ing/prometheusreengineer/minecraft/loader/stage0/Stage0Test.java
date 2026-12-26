@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -98,6 +100,23 @@ class Stage0Test {
         System.setProperty("test.bootstrap.broken", "true");
         run();
         assertTrue(TestSupport.read(folder.resolve("logs").resolve("stage0.log")).contains("core: could not start"));
+    }
+
+    /** What each mod loader lists us as: a version typed in by hand is forgotten in a release. */
+    @Test
+    void everyModFileHasTheVersion() throws IOException {
+        String version = System.getProperty("test.version");
+        for (String file : new String[]{"META-INF/mods.toml", "META-INF/neoforge.mods.toml", "fabric.mod.json", "mcmod.info"}) {
+            assertTrue(modFile(file).matches("(?s).*\\bversion\"? ?[=:] \"" + Pattern.quote(version) + "\".*"), file);
+        }
+    }
+
+    private static String modFile(String name) throws IOException {
+        try (InputStream in = Stage0.class.getClassLoader().getResourceAsStream(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            for (int b = in.read(); b != -1; b = in.read()) out.write(b);
+            return out.toString("UTF-8");
+        }
     }
 
     @Test
