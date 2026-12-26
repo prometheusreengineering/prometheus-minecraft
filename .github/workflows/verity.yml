@@ -129,10 +129,10 @@ jobs:
           path: deps/
           if-no-files-found: error
           retention-days: 1
-      # What the coverage job reports the unit tests against. The games ran the shipped jars' classes instead.
+      # What the coverage job reports the Linux unit tests against. The games ran the shipped jars' classes instead.
       - uses: actions/upload-artifact@v7
         with:
-          name: classes
+          name: classes-linux
           path: |
             stage0-legacy/target/classes/
             stage0/target/classes/
@@ -166,9 +166,20 @@ jobs:
             */target/surefire-reports/TEST-*.xml
             */target/jacoco.exec
           if-no-files-found: warn
+      # Windows' own build of the classes: coverage data only matches the exact class files the tests ran.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: classes-windows
+          path: |
+            stage0-legacy/target/classes/
+            stage0/target/classes/
+            core/target/classes/
+          if-no-files-found: warn
+          retention-days: 7
 
   # One report from every run: unit tests on Linux and Windows and all the games, merged by source line
-  # (coverage_report.py). The unit tests are reported against the modules' classes, each game against the classes the
+  # (coverage_report.py). The unit tests are reported against their system's classes, each game against the classes the
   # agent dumped as it ran them (game_coverage.py): the game's class loaders change their bytecode. The job summary
   # and the coverage-summary artifact hold the totals, the per-file table and the pull request's changed lines left
   # uncovered; coverage-report is the unit tests' HTML. Report only: it never fails.
@@ -372,7 +383,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
-          pattern: "{classes,jacoco,unit-*,games-*}"
+          pattern: "{classes-*,jacoco,unit-*,games-*}"
       - name: Report
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -381,16 +392,15 @@ jobs:
           cli=artifacts/jacoco/jacococli.jar
           mkdir -p reports coverage-summary coverage-report
           # stage0's stub LegacyBase: the jar ships stage0-legacy's, which its classes folder holds too
-          rm -f artifacts/classes/stage0/target/classes/ing/prometheusreengineer/minecraft/loader/stage0/modlauncher/LegacyBase.class
-          classes=()
-          for module in stage0-legacy stage0 core; do classes+=(--classfiles "artifacts/classes/$module/target/classes"); done
+          rm -f artifacts/classes-*/stage0/target/classes/ing/prometheusreengineer/minecraft/loader/stage0/modlauncher/LegacyBase.class
           sources=()
           for root in ${SOURCES//,/ }; do sources+=(--sourcefiles "$root"); done
           runs=()
-          # name, file name, exec files...
+          # name, file name, classes, exec files...
           report() {
-            local name="$1" file="$2"; shift 2
+            local name="$1" file="$2" modules="$3" module classes=(); shift 3
             [ $# -gt 0 ] || { echo "::warning::No coverage data for $name"; return; }
+            for module in stage0-legacy stage0 core; do classes+=(--classfiles "$modules/$module/target/classes"); done
             java -jar "$cli" merge "$@" --destfile "reports/$file.exec" > /dev/null
             java -jar "$cli" report "reports/$file.exec" "${classes[@]}" "${sources[@]}" \
               --xml "reports/$file.xml" --html "coverage-report/$file" --name "$name" 2>&1 | tee "reports/$file.log"
@@ -402,8 +412,8 @@ jobs:
           shopt -s nullglob
           linux=(artifacts/unit-linux/*/target/jacoco.exec); windows=(artifacts/unit-windows/*/target/jacoco.exec)
           games=(artifacts/games-*/)
-          report "Unit (Linux)" unit-linux "${linux[@]}"
-          report "Unit (Windows)" unit-windows "${windows[@]}"
+          report "Unit (Linux)" unit-linux artifacts/classes-linux "${linux[@]}"
+          report "Unit (Windows)" unit-windows artifacts/classes-windows "${windows[@]}"
           if [ ${#games[@]} -gt 0 ]; then
             while IFS= read -r xml; do
               xml="${xml%$'\r'}"
