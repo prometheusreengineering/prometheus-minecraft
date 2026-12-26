@@ -37,8 +37,8 @@ Everything still targets Java 8, and the build checks it: a call to API newer th
 The tests run as part of `package`, and never need the network. `mvn verify` also checks coverage: each module's report
 is in `target/site/jacoco/index.html`.
 
-On every pull request, CI also starts the loader in game on every release version of Forge, NeoForge and Fabric it
-supports, on Linux and Windows, with [Verity](https://github.com/prometheusreengineering/verity). Only stage 0 is
+On every pull request, CI also starts the loader in game on every release version of Forge, NeoForge, Fabric and
+Ornithe it supports (on Windows, the newest of each line), with [Verity](https://github.com/prometheusreengineering/verity). Only stage 0 is
 installed, as players do, and a fake GitHub on the runner serves the core built from your change and a test patch
 (`probe/`), so the real download, verify and loading paths run. The test patch's checks say what worked. No account is
 involved, so pull requests from forks run it too. The Tests, Games and Coverage checks on the pull request show the
@@ -56,8 +56,7 @@ latest release. To try a loader change in all of them before releasing it, start
 ### Running it in game
 
 1. Put your `stage0/target/prometheus-<version>-minecraft.jar` in a game's `mods` folder, with the client a patch is
-   for (Lunar Client, Essential, Dawn, PolyPlus or
-   LabyMod).
+   for (Lunar Client, Essential, Dawn, PolyPlus or LabyMod).
 2. Add this JVM argument, so stage 0 starts your core instead of downloading the released one:
    ```
    -Dprometheus.core.path=<this repo>/core/target/prometheus-core.jar

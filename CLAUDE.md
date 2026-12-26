@@ -1,4 +1,4 @@
-# prometheus-minecraft
+# CLAUDE.md
 
 The Prometheus loader for Minecraft. It finds which patches apply to the running game, downloads them from GitHub
 releases and loads them. Each patch is a repo of its own ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
