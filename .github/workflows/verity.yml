@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: warn
       # The games' agent, and the CLI that makes the coverage report.
       # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: jacoco
         with:
           path: jacoco/
@@ -144,7 +144,8 @@ jobs:
   # the Windows branches only run there.
   windows-tests:
     name: Unit tests (Windows)
-    needs: build
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -218,7 +219,7 @@ jobs:
       - name: "Run Verity: launch 1"
         id: launch1
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -236,7 +237,7 @@ jobs:
       - name: "Run Verity: launch 2"
         id: launch2
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -254,7 +255,7 @@ jobs:
       - name: "Run Verity: launch 3"
         id: launch3
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -272,7 +273,7 @@ jobs:
       - name: "Run Verity: launch 4"
         id: launch4
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -290,7 +291,7 @@ jobs:
       - name: "Run Verity: launch 5"
         id: launch5
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -308,7 +309,7 @@ jobs:
       - name: "Run Verity: launch 6"
         id: launch6
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -326,7 +327,7 @@ jobs:
       - name: "Run Verity: launch 7"
         id: launch7
         if: ${{ !cancelled() }}
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity-relaunch.json
           # its own artifact names (several runs in one job), and one cache key for every launch
@@ -470,7 +471,7 @@ jobs:
           path: deps
       - run: .github/scripts/verity_profile.sh
       - id: plan
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           mode: plan
           profile: verity.json
@@ -503,7 +504,7 @@ jobs:
           path: deps
       - shell: bash
         run: .github/scripts/verity_profile.sh
-      - uses: prometheusreengineering/verity@v1
+      - uses: prometheusreengineering/verity@v2
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
@@ -543,7 +544,7 @@ jobs:
         run: ./.github/scripts/fake_github.ps1
       - name: Run Verity
         id: verity
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
