@@ -22,7 +22,7 @@ installed and loads their patch:
 | Patch                                                                                   | For                  |
 |:----------------------------------------------------------------------------------------|----------------------|
 | [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar)           | Lunar Client         |
-| [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential)   | Essential Mod        |
+| [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential)   | Essential            |
 | [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)             | Dawn (Feather)       |
 | [minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus)     | PolyPlus (OneClient) |
 | [minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient) | LabyMod              |
