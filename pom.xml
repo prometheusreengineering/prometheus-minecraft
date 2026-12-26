@@ -32,7 +32,7 @@
              APIs are newer class files, which javac reads fine; the module system is only reached through reflection. -->
         <maven.compiler.release>8</maven.compiler.release>
         <!-- the tests use the newest ModLauncher's types (records), and only run on newer Java -->
-        <maven.compiler.testRelease>17</maven.compiler.testRelease>
+        <maven.compiler.testRelease>25</maven.compiler.testRelease>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.4</junit.version>
         <minecraft-lib.version>1.1.1</minecraft-lib.version>

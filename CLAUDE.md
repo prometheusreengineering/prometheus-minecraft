@@ -116,9 +116,8 @@ GitHub release of each patch repo: the patch jar
 ## Rules
 
 - **Java 8, checked at compile time.** The pom compiles with `--release 8`, so a call to API newer than Java 8 (`List.of`,
-  `Path.of`, records and so on) fails the build. It still needs JDK 21+, since the platform APIs we compile against
-  (modern Forge, NeoForge) are newer class files; CI uses 25. The module system is only reached through reflection.
-  The tests are compiled for Java 17 (`testRelease`), since they use the newest ModLauncher's types.
+  `Path.of`, records and so on) fails the build. The module system is only reached through reflection.
+  The tests are compiled for Java 25 (`testRelease`), like everything that doesn't run in game, so building needs JDK 25.
   `ModLauncherHook.hasClass` (is this ModLauncher 9+?) is the one deliberate check, done by reflection.
 - **Stage 0 almost never changes.** Users only get a new stage 0 by reinstalling, so anything that can live in the
   core goes in the core. Stage 0 depends on nothing but the JDK and the platform APIs its hooks implement (all
