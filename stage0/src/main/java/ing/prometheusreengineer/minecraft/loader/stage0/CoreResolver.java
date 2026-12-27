@@ -40,9 +40,9 @@ import java.util.Properties;
 final class CoreResolver {
     private CoreResolver() {}
 
-    private static final String CORE_URL = "https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest/download/prometheus-core.jar";
+    private static final String CORE_URL = "https://github.com/prometheusreengineering/prometheus/releases/latest/download/prometheus-core.jar";
     private static final String FILE_PREFIX = "prometheus-core-";
-    private static final String USER_AGENT = "Prometheus-Minecraft-Stage0 (+https://github.com/prometheusreengineering)";
+    private static final String USER_AGENT = "Prometheus-Stage0 (+https://github.com/prometheusreengineering)";
 
     /**
      * Null when there is no usable core. Never throws.

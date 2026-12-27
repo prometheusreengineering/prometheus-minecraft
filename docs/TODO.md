@@ -7,7 +7,7 @@ The open work, most urgent first. The plan and the reasoning behind it are in [R
 
 1. **Check Lunar and Dawn in game by hand.** Verity can't launch Lunar Client or Feather. Install only stage 0 and
    point the core and the patch at local builds (`-Dprometheus.core.path=...`,
-   `-Dprometheus.patch.minecraft-lunar.path=...` or `-Dprometheus.patch.minecraft-dawn.path=...`). Then check that
+   `-Dprometheus.patch.lunar.path=...` or `-Dprometheus.patch.dawn.path=...`). Then check that
    `loader.log` shows `initialized` for the patch, and that the patch works.
 2. **Release in the right order.** Merging changes `patches.json` on `main`:
    - Loaders installed before stage 0 stop loading patches as soon as it's merged.
@@ -19,7 +19,7 @@ The open work, most urgent first. The plan and the reasoning behind it are in [R
    2. Release each converted patch, with its jar attached.
    3. Merge the loader and publish its release with all three files.
    4. Tell users to replace their jars with stage 0.
-3. **Point minecraft-essential's Verity at the release.** It builds the loader and the lib from branches
+3. **Point essential's Verity at the release.** It builds the loader and the lib from branches
    (`LOADER_REF`, `LIB_REF`) until they're released.
 
 ## Infrastructure
@@ -30,7 +30,7 @@ The open work, most urgent first. The plan and the reasoning behind it are in [R
    - `stage0` at 100%, except the Mixin calls in the hooks, which only run in a game
 5. **CI.** Nothing runs the loader's or minecraft-lib's tests on push, and loader releases are built and uploaded by
    hand. A GitHub Actions workflow could build both jars and attach them to the release, so neither one can be
-   forgotten. minecraft-lunar has no CI either.
+   forgotten. lunar has no CI either.
 6. ~~**Publish minecraft-lib.**~~ Done: released versions are on `https://maven.prometheusreengineer.ing/`.
 
 ## Phase 3: the patches

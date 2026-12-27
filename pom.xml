@@ -9,7 +9,7 @@
     <!-- also in every module's <parent> -->
     <version>2.1.2</version>
     <packaging>pom</packaging>
-    <description>The Prometheus loader for Minecraft.</description>
+    <description>The Prometheus loader.</description>
 
     <!--
         stage0-legacy: the ModLauncher 2-8 half of the transformation service (see stage0's ModLauncherHook)
@@ -25,7 +25,7 @@
     </modules>
 
     <properties>
-        <modId>prometheus-minecraft</modId>
+        <modId>prometheus-loader</modId>
 
         <!-- Java 8 class files, and only Java 8 API: a call to anything newer fails the build, not a 1.8.9 game. The hook
              APIs are newer class files, which javac reads fine; the module system is only reached through reflection. -->
@@ -34,7 +34,7 @@
         <maven.compiler.testRelease>25</maven.compiler.testRelease>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.14.4</junit.version>
-        <minecraft-lib.version>1.1.1</minecraft-lib.version>
+        <minecraft-lib.version>1.1.2</minecraft-lib.version>
         <coverage.lines>1.0</coverage.lines>
         <coverage.branches>1.0</coverage.branches>
     </properties>

@@ -1,31 +1,31 @@
-# prometheus-minecraft
+# Prometheus
 
-The Prometheus loader for Minecraft: install it once, and it finds which Prometheus patches fit your game, downloads
+The Prometheus loader: install it once, and it finds which Prometheus patches fit your game, downloads
 them and keeps them up to date.
 
-[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/prometheus-minecraft/total?style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/releases/)
+[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/prometheus/total?style=for-the-badge)](https://github.com/prometheusreengineering/prometheus/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
-[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
-[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus-minecraft%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus-minecraft/actions/workflows/verity.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus/actions/workflows/verity.yml)
+[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus/actions/workflows/verity.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fprometheus%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/prometheus/actions/workflows/verity.yml)
 
 ## Installing
 
-Download `prometheus-<version>-minecraft.jar` from the
-[latest release](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest) and put it in your
-`mods` folder. In Lunar Client, that's the mods folder for the version you play, e.g.
+Download `prometheus-<version>.jar` from the
+[latest release](https://github.com/prometheusreengineering/prometheus/releases/latest) and put it in your
+`mods` folder, in place of any older `prometheus-…` jar. In Lunar Client, that's the mods folder for the version you play, e.g.
 `~/.lunarclient/profiles/1.21/mods/fabric-1.21.11/`.
 
 That's all: the patches themselves aren't for you to download. At each start the loader checks which clients are
 installed and loads their patch:
 
-| Patch                                                                                   | For                  |
-|:----------------------------------------------------------------------------------------|----------------------|
-| [minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar)           | Lunar Client         |
-| [minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential)   | Essential            |
-| [minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn)             | Dawn (Feather)       |
-| [minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus)     | PolyPlus (OneClient) |
-| [minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient) | LabyMod              |
+| Patch                                                               | For                  |
+|:--------------------------------------------------------------------|----------------------|
+| [lunar](https://github.com/prometheusreengineering/lunar)           | Lunar Client         |
+| [essential](https://github.com/prometheusreengineering/essential)   | Essential            |
+| [dawn](https://github.com/prometheusreengineering/dawn)             | Dawn (Feather)       |
+| [polyplus](https://github.com/prometheusreengineering/polyplus)     | PolyPlus (OneClient) |
+| [labyclient](https://github.com/prometheusreengineering/labyclient) | LabyMod              |
 
 ## Features
 
@@ -102,7 +102,7 @@ Settings, as `-Dprometheus.<key>=<value>` or `PROMETHEUS_<KEY>`:
 | `update.interval` | `60` | Minutes between the patches' release API calls when their tag hasn't changed |
 | `update.timeout` | `5000` | Milliseconds the every-launch checks wait before using the cache |
 | `core.path` | | Use this core jar instead of downloading one (development) |
-| `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.minecraft-lunar.path` (development) |
+| `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.lunar.path` (development) |
 | `debug` | `false` | Debug lines in the logs |
 | `folder` | | Another prometheus folder |
 

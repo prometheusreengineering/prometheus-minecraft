@@ -49,7 +49,7 @@ import java.util.concurrent.TimeUnit;
 final class ReleaseResolver {
     private static final Log log = Log.get("loader", "releases");
     private static final Gson GSON = new Gson();
-    private static final String USER_AGENT = "Prometheus-Minecraft (+https://github.com/prometheusreengineering)";
+    private static final String USER_AGENT = "Prometheus (+https://github.com/prometheusreengineering)";
     private static final Map<String, String> HEADERS = Collections.singletonMap("Accept", "application/vnd.github+json");
 
     private ReleaseResolver() {}

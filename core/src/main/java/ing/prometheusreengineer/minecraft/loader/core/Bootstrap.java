@@ -45,7 +45,7 @@ import java.util.zip.ZipEntry;
 public final class Bootstrap {
     private static final Log log = Log.get("loader");
     private static final Gson GSON = new Gson();
-    private static final String PATCHES_URL = "https://raw.githubusercontent.com/prometheusreengineering/prometheus-minecraft/main/patches.json";
+    private static final String PATCHES_URL = "https://raw.githubusercontent.com/prometheusreengineering/prometheus/main/patches.json";
     private static final String SERVICES = "META-INF/services/ing.prometheusreengineer.minecraft.patch.PrometheusPatch";
     /**
      * The core's own config (no mixins, only {@link PatchInitPlugin}). Also in the jar's {@code MixinConfigs} manifest

@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-The Prometheus loader for Minecraft. It finds which patches apply to the running game, downloads them from GitHub
-releases and loads them. Each patch is a repo of its own ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
-[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential), ...), listed in `patches.json`.
+The Prometheus loader. It finds which patches apply to the running game, downloads them from GitHub
+releases and loads them. Each patch is a repo of its own ([lunar](https://github.com/prometheusreengineering/lunar),
+[essential](https://github.com/prometheusreengineering/essential), ...), listed in `patches.json`.
 
-Shared code lives in [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib) (package
+Shared code lives in [minecraft-lib](https://github.com/prometheusreengineering/lib) (package
 `ing.prometheusreengineer.minecraft`). Its `CLAUDE.md` has the rules for the lib itself: logging, `Settings`, the
 provided-dependency versions.
 
@@ -13,7 +13,7 @@ Where this is going, why, and what's left: [docs/ROADMAP.md](docs/ROADMAP.md).
 ## Architecture
 
 ```
-installed: prometheus-<version>-minecraft.jar   (stage0/, JDK only, rarely changes)
+installed: prometheus-<version>.jar   (stage0/, JDK only, rarely changes)
    │  one hook per platform, the first to fire claims the JVM
    │  downloads + verifies the core from a fixed URL, or uses the cached one
    ▼
@@ -31,6 +31,13 @@ GitHub release of each patch repo: the patch jar
 - **Stage 0 finds the core through fixed URLs, not the API.** `releases/latest/download/prometheus-core.jar.sha256`
   says which core is the latest, and the jar is only downloaded when that hash changes. No JSON, and none of the 60 API
   calls an hour. So those two asset names are part of what every installed stage 0 depends on: **never rename them.**
+- **An old jar may be left next to the new one.** 2.1.3 changed the file name and the mod id (`prometheus-minecraft` →
+  `prometheus-loader`; `prometheus` is another mod's), so the game takes the two for different mods. Two names keep that
+  working, and `Stage0.claim` then starts only one:
+  - `Automatic-Module-Name` stays `prometheus.minecraft`, what Forge and NeoForge derive from the old file names. With
+    another one, both modules hold the same packages, and the game crashes at start.
+  - Fabric's language adapter key isn't the old `prometheus`: two mods with one key break the class path setup, and
+    nothing is unlocked.
 - **Patches have no entry points of their own.** Each declares its `PrometheusPatch` in
   `META-INF/services/ing.prometheusreengineer.minecraft.patch.PrometheusPatch`. The core reads that file from the jar,
   leaves the classes in system properties (`prometheus.loader.pending`), and `PatchInit.runPending()` calls them
@@ -64,7 +71,7 @@ GitHub release of each patch repo: the patch jar
 | Module | Artifact | What |
 |---|---|---|
 | `stage0-legacy/` | `prometheus-stage0-legacy` | The ModLauncher 2-8 half of the transformation service (`LegacyBase`), compiled against ModLauncher 8.0.9. |
-| `stage0/` | `prometheus` → `prometheus-<version>-minecraft.jar` | The jar users install. The platform hooks, `CoreResolver`, and copies of `Settings`/`OS` (in `Settings.java`). |
+| `stage0/` | `prometheus` → `prometheus-<version>.jar` | The jar users install. The platform hooks, `CoreResolver`, and copies of `Settings`/`OS` (in `Settings.java`). |
 | `core/` | `prometheus-core` → `prometheus-core.jar` and `prometheus-core.jar.sha256` | `Bootstrap` (patch loading) and `ReleaseResolver` (patch jars), with minecraft-lib shaded in, unrenamed. |
 | `probe/` | `prometheus-probe` → `prometheus-probe.jar` | A patch for CI only, never released: its checks (`ProbeChecks`) report through Verity what the loader did in game. No unit tests, no coverage minimum. |
 
@@ -156,7 +163,7 @@ GitHub release of each patch repo: the patch jar
 | `update.interval` | `60` | Minutes between the patches' release API calls when their tag hasn't changed |
 | `update.timeout` | `5000` | Milliseconds the every-launch checks wait before using the cache |
 | `core.path` | | Use this core jar instead of downloading one |
-| `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.minecraft-lunar.path` |
+| `patch.<repo>.path` | | Use this jar for a patch, ex: `patch.lunar.path` |
 | `core.url` | `.../releases/latest/download/prometheus-core.jar` | Where the core is downloaded from, with its `.sha256` next to it |
 | `patches.url` | raw `patches.json` on `main` | Where the core reads the patch list |
 | `github.api` | `https://api.github.com` | Another API host for the patches (tests, a mirror) |
@@ -171,18 +178,18 @@ There may be no `mvn` on the PATH. IntelliJ's bundled Maven works:
 `%APPDATA%/JetBrains/IntelliJIdea<version>/plugins/maven-plugin/lib/maven3/bin/mvn`.
 
 1. The build takes `minecraft-lib` at `minecraft-lib.version` (parent pom) from `https://maven.prometheusreengineer.ing/`.
-   For an unreleased version, clone [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib) and run
+   For an unreleased version, clone [minecraft-lib](https://github.com/prometheusreengineering/lib) and run
    `mvn install` in it first. Only the build uses that server, never a game.
 2. `mvn package` in **this repo's root** (`prometheus-parent`). Running it in `stage0/` alone fails, because Maven
    then can't see `stage0-legacy`. To build only stage 0: `mvn -pl stage0 -am package`.
 
-Output: `stage0/target/prometheus-<version>-minecraft.jar`, `core/target/prometheus-core.jar` and
+Output: `stage0/target/prometheus-<version>.jar`, `core/target/prometheus-core.jar` and
 `core/target/prometheus-core.jar.sha256`. Ignore `original-*.jar` and the `stage0-legacy` jar.
 
 Check after a build:
 
 - the real `LegacyBase` is in the stage 0 jar (about 1 KB, with `runScan`):
-  `javap -p -cp stage0/target/prometheus-*-minecraft.jar ing.prometheusreengineer.minecraft.loader.stage0.modlauncher.LegacyBase`
+  `javap -p -cp stage0/target/prometheus-[0-9]*.jar ing.prometheusreengineer.minecraft.loader.stage0.modlauncher.LegacyBase`
 - the classes are Java 8 (`major version: 52` in `javap -v`)
 - the core jar contains `ing/prometheusreengineer/minecraft/**` and keeps its own manifest
   (`FMLModType: GAMELIBRARY`, `Automatic-Module-Name: prometheus.core`)
@@ -297,7 +304,7 @@ Beyond CI:
 ## Releasing
 
 Push a `v<version>` tag, with its notes in `.github/release-notes/<tag>.md`: `release.yml` builds that version and
-creates the GitHub release with all three files, `prometheus-<version>-minecraft.jar`, `prometheus-core.jar` and
+creates the GitHub release with all three files, `prometheus-<version>.jar`, `prometheus-core.jar` and
 `prometheus-core.jar.sha256`. Stage 0 reads the last two from the latest release, so a latest release without them
 means no core updates. Users only need a new stage 0 jar when stage 0 itself changed.
 
@@ -313,7 +320,7 @@ means no core updates. Users only need a new stage 0 jar when stage 0 itself cha
 ## Known gaps
 
 - The probe stands in for the real patches here. Their own CI starts each with its client and the loader's latest
-  release (Lunar Client through minecraft-lunar's own scripts, since Verity can't launch it), and can try a loader
+  release (Lunar Client through lunar's own scripts, since Verity can't launch it), and can try a loader
   branch by hand with `loader_ref`.
 - CI runs the fixed-URL core download in game only against `fake_github.py`, which copies GitHub's redirects. Nothing
   in CI downloads from a real release (the patches' CI passes `core.path` and runs offline), so check a new release's

@@ -10,10 +10,9 @@
         <version>2.1.2</version>
     </parent>
 
-    <!-- the jar users install: prometheus-<version>-minecraft.jar, as before stage 0 -->
+    <!-- the jar users install: prometheus-<version>.jar -->
     <artifactId>prometheus</artifactId>
-    <version>2.1.2-minecraft</version>
-    <description>The Prometheus loader for Minecraft.</description>
+    <description>The Prometheus loader.</description>
 
     <properties>
         <!--

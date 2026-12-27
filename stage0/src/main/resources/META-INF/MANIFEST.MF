@@ -1,2 +1,3 @@
 TweakOrder: 0
+Automatic-Module-Name: prometheus.minecraft
 TweakClass: ing.prometheusreengineer.minecraft.loader.stage0.launchwrapper.LaunchWrapperHook

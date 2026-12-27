@@ -5,7 +5,7 @@
             "com.moonsworth.lunar.genesis.Genesis",
             "com.lunarclient.websocket.cosmetic.v2.LoginResponseOrBuilder"
         ],
-        "repositoryName": "minecraft-lunar"
+        "repositoryName": "lunar"
     },
     {
         "name": "Essential Mod",
@@ -15,7 +15,7 @@
             "gg.essential.container.loader.stage0.EssentialTransformationService",
             "gg.essential.container.loader.stage0.EssentialModLocator"
         ],
-        "repositoryName": "minecraft-essential"
+        "repositoryName": "essential"
     },
     {
         "name": "Dawn Client",
@@ -24,20 +24,20 @@
             "net.digitalingot.loader.Main",
             "net.digitalingot.loader.chain.ChainEntrypoint"
         ],
-        "repositoryName": "minecraft-dawn"
+        "repositoryName": "dawn"
     },
     {
         "name": "PolyPlus (OneClient)",
         "classPaths": [
             "org.polyfrost.polyplus.PolyPlusPreLaunch"
         ],
-        "repositoryName": "minecraft-polyplus"
+        "repositoryName": "polyplus"
     },
     {
         "name": "LabyMod",
         "classPaths": [
             "net.labymod.api.Laby"
         ],
-        "repositoryName": "minecraft-labyclient"
+        "repositoryName": "labyclient"
     }
 ]

@@ -11,12 +11,12 @@
     ],
     "license": "AGPL-3.0-or-later",
     "contact": {
-        "issues": "https://github.com/prometheusreengineering/prometheus-minecraft/issues",
+        "issues": "https://github.com/prometheusreengineering/prometheus/issues",
         "discord": "https://discord.gg/zXFKGhRKZQ"
     },
     "icon": "assets/prometheus/icon.png",
     "languageAdapters": {
-        "prometheus": "ing.prometheusreengineer.minecraft.loader.stage0.fabric.FabricHook"
+        "prometheus-loader": "ing.prometheusreengineer.minecraft.loader.stage0.fabric.FabricHook"
     },
     "entrypoints": {
         "preLaunch": [

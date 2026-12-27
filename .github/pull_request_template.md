@@ -19,5 +19,5 @@ loaders, with which client. To try it in every patch's CI before releasing, star
 - [ ] The stage 0 ↔ core contract only grew (keys added, `Stage0.CONTRACT` bumped), so old and new halves still work
       together.
 - [ ] Nothing new can crash the game, or call GitHub's API on every launch.
-- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/prometheus-minecraft/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
+- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/prometheus/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
       this PR.

@@ -12,7 +12,7 @@
     { "select": { "minecraft": ">=1.7.10", "loaders": ["ornithe"], "latestPatchOnly": true }, "os": ["windows"] }
   ],
   "mods": [
-    { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
+    { "path": "loader/prometheus-[0-9]*.jar", "match": "always" },
     { "path": "deps/mixin-tweaker.jar", "match": "always", "loaders": ["forge"], "minecraft": "<=1.12.2" },
     { "path": "deps/mixinbootstrap.jar", "match": "always", "loaders": ["forge"], "minecraft": ">=1.14.4 <1.16" }
   ],

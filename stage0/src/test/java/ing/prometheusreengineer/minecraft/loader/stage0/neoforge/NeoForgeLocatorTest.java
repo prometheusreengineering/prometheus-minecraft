@@ -60,6 +60,6 @@ class NeoForgeLocatorTest {
 
     @Test
     void name() {
-        assertEquals("prometheus-minecraft", new NeoForgeLocator().toString());
+        assertEquals("prometheus-loader", new NeoForgeLocator().toString());
     }
 }

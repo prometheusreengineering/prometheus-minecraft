@@ -32,6 +32,6 @@ public class NeoForgeLocator implements IModFileCandidateLocator {
 
     @Override
     public String toString() {
-        return "prometheus-minecraft";
+        return "prometheus-loader";
     }
 }
