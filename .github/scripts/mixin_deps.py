@@ -32,7 +32,7 @@ MANIFEST = ("Manifest-Version: 1.0\r\n"
 def download(url):
     for attempt in range(5):
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "prometheus-minecraft-ci"})
+            request = urllib.request.Request(url, headers={"User-Agent": "prometheus-ci"})
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read()
         except OSError as e:

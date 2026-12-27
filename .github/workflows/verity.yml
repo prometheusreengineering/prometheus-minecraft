@@ -113,7 +113,7 @@ jobs:
       - name: Collect the loader
         run: |
           mkdir loader
-          cp stage0/target/prometheus-*-minecraft.jar core/target/prometheus-core.jar probe/target/prometheus-probe.jar loader/
+          cp stage0/target/prometheus-[0-9]*.jar core/target/prometheus-core.jar probe/target/prometheus-probe.jar loader/
           echo "$(cut -c1-64 core/target/prometheus-core.jar.sha256)  loader/prometheus-core.jar" | sha256sum -c -
           echo '[{"name": "Probe", "classPaths": ["ing.prometheusreengineer.minecraft.loader.stage0.Stage0"], "repositoryName": "minecraft-probe"}]' > loader/patches.json
       - uses: actions/upload-artifact@v7

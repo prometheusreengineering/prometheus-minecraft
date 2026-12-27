@@ -50,7 +50,7 @@ public class ModLauncherHook extends LegacyBase {
 
     @Override
     public @NotNull String name() {
-        return "prometheus-minecraft";
+        return "prometheus-loader";
     }
 
     /**

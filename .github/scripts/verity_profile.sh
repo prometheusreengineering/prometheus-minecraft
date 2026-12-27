@@ -29,7 +29,7 @@ fi
 
 jq --arg fake "$fake" --arg sha256 "$sha256" --arg agent "$agent" \
    '.jvm.args += [
-        "-Dprometheus.core.url=" + $fake + "/prometheusreengineering/prometheus-minecraft/releases/latest/download/prometheus-core.jar",
+        "-Dprometheus.core.url=" + $fake + "/prometheusreengineering/prometheus/releases/latest/download/prometheus-core.jar",
         "-Dprometheus.patches.url=" + $fake + "/patches.json",
         "-Dprometheus.github.api=" + $fake + "/api",
         "-Dprometheus.github.web=" + $fake,

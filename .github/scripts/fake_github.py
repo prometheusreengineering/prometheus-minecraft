@@ -7,7 +7,7 @@
 -Dprometheus.core.url, patches.url, github.api and github.web (.github/scripts/verity_profile.sh), so stage 0 and the
 core take their real paths: no core.path or patch.<repo>.path.
 
-  - The core: GET /prometheusreengineering/prometheus-minecraft/releases/latest/download/prometheus-core.jar and its
+  - The core: GET /prometheusreengineering/prometheus/releases/latest/download/prometheus-core.jar and its
     .sha256 (sha256sum's format), through the same two redirects as GitHub's (to releases/download/<tag>/, then to
     the file's storage).
   - patches.json: GET /patches.json, as raw.githubusercontent.com serves it.
@@ -41,7 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, urlsplit
 
 OWNER = "prometheusreengineering"
-LOADER = "prometheus-minecraft"
+LOADER = "prometheus"
 PROBE = "minecraft-probe"
 CORE = "prometheus-core.jar"
 PROBE_JAR = "prometheus-probe.jar"

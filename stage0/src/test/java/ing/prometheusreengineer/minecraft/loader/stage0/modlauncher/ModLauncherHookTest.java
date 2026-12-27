@@ -49,7 +49,7 @@ class ModLauncherHookTest {
     @Test
     void whatModLauncherAsksFirst() {
         ModLauncherHook hook = new ModLauncherHook();
-        assertEquals("prometheus-minecraft", hook.name());
+        assertEquals("prometheus-loader", hook.name());
         hook.initialize(null);
         assertTrue(hook.transformers().isEmpty());
     }

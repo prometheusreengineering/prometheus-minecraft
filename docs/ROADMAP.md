@@ -6,7 +6,7 @@ in". This page is the plan, why each decision was made, and what's done. Last up
 ## Why
 
 Before, each patch (Lunar, Essential, Dawn) also loaded by itself, through its own mod metadata. Shared code was going
-to be [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib), and every patch would have bundled its
+to be [minecraft-lib](https://github.com/prometheusreengineering/lib), and every patch would have bundled its
 own renamed copy of it.
 
 Instead, the loader becomes the only entry point:
@@ -19,7 +19,7 @@ Instead, the loader becomes the only entry point:
 ## Architecture
 
 ```
-installed: prometheus-<version>-minecraft.jar   (stage 0, Java 8, JDK only, rarely changes)
+installed: prometheus-<version>.jar   (stage 0, Java 8, JDK only, rarely changes)
    │  one hook per platform: Fabric language adapter | LaunchWrapper tweaker | ModLauncher service | NeoForge locator
    │  downloads + verifies the core from a fixed URL, or uses the cached one when offline
    ▼
@@ -104,9 +104,9 @@ static field.
 
 ### Phase 3: the patches. Done, in pull requests, not released.
 
-[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
-[minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar) and
-[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn) each:
+[essential](https://github.com/prometheusreengineering/essential),
+[lunar](https://github.com/prometheusreengineering/lunar) and
+[dawn](https://github.com/prometheusreengineering/dawn) each:
 
 - use minecraft-lib as `provided` (Essential keeps its own `GsonUtil`, for Essential's relocated Gson);
 - have no entry points or mod metadata. The manifest keeps `FMLModType: GAMELIBRARY` and `MixinConfigs`, which is

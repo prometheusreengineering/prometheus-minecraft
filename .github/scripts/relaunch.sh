@@ -91,7 +91,7 @@ if [ "$launch" = offline ]; then
 elif [ "$launch" = paths ]; then
   sha256="$(sha256sum loader/prometheus-core.jar | cut -c1-64)"
 else
-  sha256="$(curl -fsSL "$fake/prometheusreengineering/prometheus-minecraft/releases/latest/download/prometheus-core.jar.sha256" | cut -c1-64)"
+  sha256="$(curl -fsSL "$fake/prometheusreengineering/prometheus/releases/latest/download/prometheus-core.jar.sha256" | cut -c1-64)"
   echo "$sha256" > "$state"
 fi
 

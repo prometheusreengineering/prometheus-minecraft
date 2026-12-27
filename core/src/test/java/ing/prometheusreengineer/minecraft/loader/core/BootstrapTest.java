@@ -185,7 +185,7 @@ class BootstrapTest {
         github.patchesJson = "[{\"name\":\"Mod\",\"classPaths\":[\"com.example.dawn.Client\"],\"repositoryName\":\"minecraft-present\"}]";
         Path beside = Files.createDirectories(folder.resolve("launcher"));
         TestSupport.jar(beside.resolve("client.jar"), "com/example/dawn/Client.class");
-        Path stage0 = TestSupport.jar(beside.resolve("prometheus-minecraft.jar"), "a/A.class");
+        Path stage0 = TestSupport.jar(beside.resolve("prometheus.jar"), "a/A.class");
         release("minecraft-present", "present-1.jar", "present/A.class");
         Object callback = JarCallback.from(stage0.toUri().toURL());
         Map<String, Object> context = context();
@@ -226,7 +226,7 @@ class BootstrapTest {
         assertNull(Bootstrap.stage0Folder((Runnable) () -> { }));
         // a code source without a location, or somewhere that isn't a file
         assertNull(Bootstrap.stage0Folder(JarCallback.from(null)));
-        assertNull(Bootstrap.stage0Folder(JarCallback.from(new URL("http://127.0.0.1/prometheus-minecraft.jar"))));
+        assertNull(Bootstrap.stage0Folder(JarCallback.from(new URL("http://127.0.0.1/prometheus.jar"))));
     }
 
     @Test
@@ -349,9 +349,9 @@ class BootstrapTest {
 
     @Test
     void patchEntries() {
-        Patch patch = new Patch("Essential", Collections.singletonList("gg.essential.Essential"), "minecraft-essential");
+        Patch patch = new Patch("Essential", Collections.singletonList("gg.essential.Essential"), "essential");
         assertEquals("Essential", patch.name);
-        assertEquals("minecraft-essential", patch.repositoryName);
+        assertEquals("essential", patch.repositoryName);
         assertEquals(1, patch.classPaths.size());
         assertTrue(Files.exists(coreJar));
         assertEquals("essential", patch.project());

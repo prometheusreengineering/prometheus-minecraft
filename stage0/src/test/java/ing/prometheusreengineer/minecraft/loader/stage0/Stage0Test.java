@@ -111,6 +111,14 @@ class Stage0Test {
         }
     }
 
+    /** An older jar left in the mods folder has neither the same file name nor the same mod id. */
+    @Test
+    void startsNextToAnOlderJar() throws IOException {
+        String manifest = TestSupport.read(Paths.get("..", "src", "main", "resources", "META-INF", "MANIFEST.MF"));
+        assertTrue(manifest.contains("Automatic-Module-Name: prometheus.minecraft"), "or Forge finds the same packages in two modules");
+        assertFalse(modFile("fabric.mod.json").contains("\"prometheus\":"), "the older jar's language adapter key");
+    }
+
     private static String modFile(String name) throws IOException {
         try (InputStream in = Stage0.class.getClassLoader().getResourceAsStream(name)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

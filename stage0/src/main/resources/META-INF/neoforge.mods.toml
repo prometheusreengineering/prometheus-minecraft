@@ -1,7 +1,7 @@
 modLoader = "lowcodefml"
 loaderVersion = "[1,)" # lowcodefml is always available
 license = "AGPL-3.0-or-later"
-issueTrackerURL = "https://github.com/prometheusreengineering/prometheus-minecraft/issues"
+issueTrackerURL = "https://github.com/prometheusreengineering/prometheus/issues"
 
 [[mods]]
 modId = "${modId}"

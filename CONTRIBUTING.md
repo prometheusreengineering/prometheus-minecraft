@@ -6,7 +6,7 @@ Want help contributing? Join the [Discord](https://discord.gg/BFDWmPfmXg)!
 
 The loader comes in two parts, so the jar players install almost never has to change:
 
-- `stage0/`: the jar users install (`prometheus-<version>-minecraft.jar`). It only depends on the JDK, and should
+- `stage0/`: the jar users install (`prometheus-<version>.jar`). It only depends on the JDK, and should
   rarely change.
   - One hook per platform: a Fabric language adapter, the LaunchWrapper tweaker (Forge 1.8-1.12), a ModLauncher
     transformation service (Forge 1.14+ and NeoForge up to 1.21.1), and a NeoForge locator (FML 11+, which has no
@@ -15,7 +15,7 @@ The loader comes in two parts, so the jar players install almost never has to ch
     it.
 - `stage0-legacy/`: half of the ModLauncher hook. The `void beginScanning` of ModLauncher 2-8 can't share a source file
   with the `List` one of 9+, so this half is compiled separately and swapped into the stage0 jar.
-- `core/`: the loader logic plus [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib)
+- `core/`: the loader logic plus [minecraft-lib](https://github.com/prometheusreengineering/lib)
   (`prometheus-core.jar`). It's downloaded and updated automatically, and loads the patches listed in `patches.json`.
 
 [CLAUDE.md](CLAUDE.md) has the details, and [docs/ROADMAP.md](docs/ROADMAP.md) where this is going.
@@ -27,11 +27,11 @@ Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/
 Use JDK 25, which CI uses too: the tests are compiled for it.
 Everything still targets Java 8, and the build checks it: a call to API newer than Java 8 fails to compile.
 
-1. Only for an unreleased [minecraft-lib](https://github.com/prometheusreengineering/minecraft-lib): `mvn install` in
+1. Only for an unreleased [minecraft-lib](https://github.com/prometheusreengineering/lib): `mvn install` in
    it. Released versions come from the Prometheus Maven repo.
 2. `mvn package` in this repo's root (`prometheus-parent`), not in `stage0/`: stage0 needs the `stage0-legacy` module
    built in the same run. To build only stage0, use `mvn -pl stage0 -am package`. This builds
-   `stage0/target/prometheus-<version>-minecraft.jar`, `core/target/prometheus-core.jar` and
+   `stage0/target/prometheus-<version>.jar`, `core/target/prometheus-core.jar` and
    `core/target/prometheus-core.jar.sha256`.
 
 The tests run as part of `package`, and never need the network. `mvn verify` also checks coverage: each module's report
@@ -45,24 +45,24 @@ involved, so pull requests from forks run it too. The Tests, Games and Coverage 
 results, and the Coverage check marks the lines your change added that neither a unit test nor a game ran. The CI
 section of [CLAUDE.md](CLAUDE.md) explains how it works and how to run it locally.
 
-The patches' CI ([minecraft-lunar](https://github.com/prometheusreengineering/minecraft-lunar),
-[minecraft-essential](https://github.com/prometheusreengineering/minecraft-essential),
-[minecraft-dawn](https://github.com/prometheusreengineering/minecraft-dawn),
-[minecraft-polyplus](https://github.com/prometheusreengineering/minecraft-polyplus),
-[minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient)) starts every game with the loader's
+The patches' CI ([lunar](https://github.com/prometheusreengineering/lunar),
+[essential](https://github.com/prometheusreengineering/essential),
+[dawn](https://github.com/prometheusreengineering/dawn),
+[polyplus](https://github.com/prometheusreengineering/polyplus),
+[labyclient](https://github.com/prometheusreengineering/labyclient)) starts every game with the loader's
 latest release. To try a loader change in all of them before releasing it, start their test workflow by hand with
 `loader_ref` set to your branch.
 
 ### Running it in game
 
-1. Put your `stage0/target/prometheus-<version>-minecraft.jar` in a game's `mods` folder, with the client a patch is
+1. Put your `stage0/target/prometheus-<version>.jar` in a game's `mods` folder, with the client a patch is
    for (Lunar Client, Essential, Dawn, PolyPlus or LabyMod).
 2. Add this JVM argument, so stage 0 starts your core instead of downloading the released one:
    ```
    -Dprometheus.core.path=<this repo>/core/target/prometheus-core.jar
    ```
    Add `-Dprometheus.debug=true` for debug lines, and `-Dprometheus.patch.<repo>.path=<jar>` to load a patch you
-   built, e.g. `-Dprometheus.patch.minecraft-lunar.path=...`.
+   built, e.g. `-Dprometheus.patch.lunar.path=...`.
 3. Start the game. The loader logs to `logs/stage0.log` and `logs/loader.log` in the Prometheus folder
    (`%APPDATA%\.minecraft\prometheus` on Windows, `~/Library/Application Support/prometheus` on macOS,
    `~/.local/share/prometheus` on Linux).
@@ -83,7 +83,7 @@ Remove the arguments afterwards, or the loader keeps loading those jars.
 ### Releasing
 
 Write the release notes in `.github/release-notes/v<version>.md` (in [the pattern every release follows](https://github.com/prometheusreengineering/.github/blob/main/RELEASE_NOTES.md)), bump the version in `pom.xml`, commit, then push a tag
-like `v2.0.3`. The release workflow builds and tests that version (the tag sets it, `-minecraft` for stage 0) and
+like `v2.0.3`. The release workflow builds and tests that version (the tag sets it) and
 creates the GitHub release with all three files: the stage 0 jar, `prometheus-core.jar` and
 `prometheus-core.jar.sha256`, and those notes (GitHub's generated ones if the file is missing).
 Stage 0 reads the last two from the latest release, by those exact names, and checks the jar against the hash. Users
