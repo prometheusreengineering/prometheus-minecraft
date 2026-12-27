@@ -2,7 +2,8 @@
     {
         "name": "Lunar Client",
         "classPaths": [
-            "com.moonsworth.lunar.genesis.Genesis"
+            "com.moonsworth.lunar.genesis.Genesis",
+            "com.lunarclient.websocket.cosmetic.v2.LoginResponseOrBuilder"
         ],
         "repositoryName": "minecraft-lunar"
     },
